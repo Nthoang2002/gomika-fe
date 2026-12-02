@@ -24,6 +24,10 @@ export interface ProductSummary {
   minSalePrice: number;
   maxSalePrice: number;
   createdAt: string;
+  minCost: number | null;
+  maxCost: number | null;
+  onHand: number | null;
+  reserved: number | null;
 }
 
 export interface Sku {
@@ -320,6 +324,8 @@ export interface OrderSummary {
   itemCount: number;
   firstItemName: string | null;
   orderedAt: string;
+  firstItemSkuCode: string | null;
+  openIssueType: string | null;
 }
 
 export interface OrderCounts {

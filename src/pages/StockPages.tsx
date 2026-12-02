@@ -5,6 +5,10 @@ import { useSession } from "../session";
 import type { Adjustment, AdjustmentReason, Movement, Page, Sku, SkuStock, StockPage as StockPageData, WarehouseDetail } from "../types";
 import {
   ADJUSTMENT_REASONS,
+  downloadCsv,
+  initials,
+  Segmented,
+  StatCard,
   Alert,
   Badge,
   BASE,
@@ -20,7 +24,6 @@ import {
   Pager,
   query,
   SkuPicker,
-  STOCK_LEVEL,
   useAction,
   useLoad,
 } from "../ui";
@@ -67,17 +70,33 @@ export function StockPage() {
   const totals = stock.data?.totals;
   const costView = can("COST_VIEW");
   const notLocked = (warehouses.data ?? []).filter((w) => w.status === "ACTIVE" && !w.openingLocked);
+  const items = stock.data?.items ?? [];
+  const warehouseName = (warehouses.data ?? []).find((w) => w.warehouseId === get("warehouseId"))?.name ?? "Tất cả kho";
+
+  function exportCsv() {
+    downloadCsv(`ton-kho-${new Date().toISOString().slice(0, 10)}.csv`, [
+      ["SKU nội bộ", "Sản phẩm", "Phân loại", "Kho", "Tồn kho", "Đang giữ", "Có thể bán", "Đang hoàn", "Hàng lỗi", "Đã bán 7 ngày"],
+      ...items.map((r) => [r.skuCode, r.productName ?? r.name, r.optionValues?.join(" / ") ?? "", warehouseName, r.onHand, r.reserved, r.available, r.returning, r.damaged, r.soldLast7Days]),
+    ]);
+  }
 
   return (
     <div>
-      <PageHead title="Tồn kho" sub="Có thể bán = Tồn kho − Đang giữ cho đơn. Sắp hết khi còn từ 20 trở xuống.">
+      <PageHead title="Tồn kho">
         {can("STOCK_ADJUST") && <button onClick={() => setAdjusting(true)}>Điều chỉnh tồn</button>}
-        {can("STOCK_ADJUST") && (
-          <button className="primary" onClick={() => navigate("/app/purchase-receipts/new")}>
-            + Nhập hàng
-          </button>
-        )}
+        <button onClick={exportCsv} disabled={items.length === 0}>
+          Xuất Excel
+        </button>
       </PageHead>
+      <Segmented
+        items={[
+          { key: "stock", label: "Tồn theo SKU" },
+          { key: "adjustments", label: "Điều chỉnh tồn" },
+          { key: "opening", label: "Khai báo tồn đầu kỳ", count: notLocked.length },
+        ]}
+        value="stock"
+        onChange={(key) => navigate(key === "adjustments" ? "/app/adjustments" : key === "opening" ? "/app/opening-stock" : "/app/stock")}
+      />
       {notLocked.length > 0 && (
         <div className="alert warn">
           {notLocked.map((w) => w.name).join(", ")} chưa chốt tồn đầu kỳ.{" "}
@@ -87,32 +106,11 @@ export function StockPage() {
       {stock.error && <div className="alert error">{stock.error}</div>}
       {totals && (
         <div className="stats">
-          <div className="stat">
-            <div className="label">Tồn kho</div>
-            <div className="value">{num(totals.onHand)}</div>
-          </div>
-          <div className="stat">
-            <div className="label">Đang giữ cho đơn</div>
-            <div className="value">{num(totals.reserved)}</div>
-          </div>
-          <div className="stat">
-            <div className="label">Có thể bán</div>
-            <div className="value green-text">{num(totals.available)}</div>
-          </div>
-          <div className="stat">
-            <div className="label">Đang hoàn</div>
-            <div className="value">{num(totals.returning)}</div>
-          </div>
-          <div className="stat">
-            <div className="label">Hàng lỗi</div>
-            <div className="value">{num(totals.damaged)}</div>
-          </div>
-          {costView && (
-            <div className="stat">
-              <div className="label">Giá trị tồn</div>
-              <div className="value">{money(totals.stockValue)}</div>
-            </div>
-          )}
+          <StatCard label="Tồn kho" value={num(totals.onHand)} />
+          <StatCard label="Đang giữ cho đơn" value={num(totals.reserved)} />
+          <StatCard label="Có thể bán" value={num(totals.available)} tone="green" />
+          <StatCard label="Hàng đang hoàn" value={num(totals.returning)} tone="red" />
+          {costView && <StatCard label="Giá trị tồn" value={money(totals.stockValue)} />}
         </div>
       )}
       <section className="card flush">
@@ -123,7 +121,7 @@ export function StockPage() {
             filter("q", q.trim());
           }}
         >
-          <input className="search" placeholder="Tìm mã SKU, tên sản phẩm" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="search" placeholder="SKU, tên sản phẩm" value={q} onChange={(e) => setQ(e.target.value)} />
           <select value={get("warehouseId")} onChange={(e) => filter("warehouseId", e.target.value)}>
             <option value="">Tất cả kho</option>
             {(warehouses.data ?? []).map((w) => (
@@ -132,20 +130,20 @@ export function StockPage() {
               </option>
             ))}
           </select>
+          <select value={get("level")} onChange={(e) => filter("level", e.target.value)}>
+            <option value="">Mọi tình trạng</option>
+            <option value="IN_STOCK">Còn hàng</option>
+            <option value="LOW">Sắp hết</option>
+            <option value="OUT_OF_STOCK">Hết hàng</option>
+          </select>
           <select value={get("category")} onChange={(e) => filter("category", e.target.value)}>
             <option value="">Mọi danh mục</option>
             {(categories.data ?? []).map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
-          <select value={get("level")} onChange={(e) => filter("level", e.target.value)}>
-            <option value="">Mọi mức tồn</option>
-            <option value="IN_STOCK">Còn hàng</option>
-            <option value="LOW">Sắp hết</option>
-            <option value="OUT_OF_STOCK">Hết hàng</option>
-          </select>
           <select value={get("status")} onChange={(e) => filter("status", e.target.value)}>
-            <option value="">Mọi trạng thái</option>
+            <option value="">Đang bán & ngừng bán</option>
             <option value="ACTIVE">Đang bán</option>
             <option value="INACTIVE">Ngừng bán</option>
           </select>
@@ -156,41 +154,49 @@ export function StockPage() {
           <table>
             <thead>
               <tr>
-                <th>SKU</th>
+                <th className="stt">STT</th>
+                <th>SKU nội bộ</th>
+                <th>Sản phẩm</th>
+                <th>Kho</th>
                 <th className="num">Tồn kho</th>
                 <th className="num">Đang giữ</th>
                 <th className="num">Có thể bán</th>
                 <th className="num">Đang hoàn</th>
-                <th className="num">Lỗi</th>
-                <th className="num">Bán 7 ngày</th>
+                <th className="num">Hàng lỗi</th>
+                <th className="num">Đã bán 7 ngày</th>
                 {costView && <th className="num">Giá trị tồn</th>}
-                <th>Mức tồn</th>
+                <th />
               </tr>
             </thead>
             <tbody>
-              {(stock.data?.items ?? []).map((row) => (
+              {items.map((row, index) => (
                 <tr key={row.skuId} className={`clickable ${row.status === "INACTIVE" ? "inactive" : ""}`} onClick={() => navigate(`/app/stock/${row.skuId}`)}>
+                  <td className="stt">{(stock.data?.page ?? 0) * (stock.data?.size ?? 50) + index + 1}</td>
+                  <td className="strong">{row.skuCode}</td>
                   <td>
                     <div className="cell-main">
-                      {row.imageUrl ? <img className="thumb" src={row.imageUrl} alt="" /> : <span className="thumb">{(row.productName ?? row.name).slice(0, 2).toUpperCase()}</span>}
+                      {row.imageUrl ? <img className="thumb" src={row.imageUrl} alt="" /> : <span className="thumb">{initials(row.productName ?? row.name)}</span>}
                       <div>
-                        <div className="strong">{row.productName ?? row.name}</div>
-                        <div className="sub">
-                          <span className="mono">{row.skuCode}</span>
-                          {row.optionValues?.length ? ` · ${row.optionValues.join(" / ")}` : ""}
-                        </div>
+                        <div>{row.productName ?? row.name}</div>
+                        {row.optionValues?.length ? <div className="sub">{row.optionValues.join(" · ")}</div> : null}
                       </div>
                     </div>
                   </td>
+                  <td>{warehouseName}</td>
                   <td className="num">{num(row.onHand)}</td>
                   <td className="num">{num(row.reserved)}</td>
-                  <td className="num strong">{num(row.available)}</td>
+                  <td className={`num strong ${!row.declared ? "" : row.level === "OUT_OF_STOCK" ? "red-text" : row.level === "LOW" ? "amber-text" : ""}`}>
+                    {num(row.available)}
+                    {!row.declared && <div className="hint">Chưa khai báo</div>}
+                  </td>
                   <td className="num">{num(row.returning)}</td>
                   <td className="num">{num(row.damaged)}</td>
                   <td className="num">{num(row.soldLast7Days)}</td>
                   {costView && <td className="num">{money(row.stockValue)}</td>}
-                  <td>
-                    {row.declared ? <Badge tone={STOCK_LEVEL[row.level].tone}>{STOCK_LEVEL[row.level].label}</Badge> : <Badge>Chưa khai báo</Badge>}
+                  <td className="actions">
+                    <Link to={`/app/stock/${row.skuId}`} className="strong" onClick={(e) => e.stopPropagation()}>
+                      Thẻ kho
+                    </Link>
                   </td>
                 </tr>
               ))}

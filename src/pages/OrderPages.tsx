@@ -6,6 +6,7 @@ import type {
   Carrier,
   Channel,
   Customer,
+  IssueType,
   Order,
   OrderCounts,
   OrderStatus,
@@ -24,8 +25,18 @@ import {
   blank,
   CARRIERS,
   CHANNEL_LABELS,
+  ChannelBadge,
+  Chips,
   dateTime,
+  downloadCsv,
   Empty,
+  initials,
+  ISSUE_TYPES,
+  OrderStatusBadge,
+  PAYMENT_SHORT,
+  Segmented,
+  shortDateTime,
+  StatCard,
   Modal,
   money,
   num,
@@ -43,15 +54,11 @@ import {
 
 const TABS: (OrderStatus | "")[] = ["", "PENDING", "SHIPPING", "DELIVERED", "COMPLETED", "RETURNING", "RETURNED", "CANCELLED"];
 
-function StatusBadge({ status }: { status: OrderStatus }) {
-  return <Badge tone={ORDER_STATUS[status].tone}>{ORDER_STATUS[status].label}</Badge>;
-}
-
 function PaymentBadge({ status }: { status: PaymentStatus }) {
   return <Badge tone={status === "PAID" ? "green" : status === "DEPOSIT_RECEIVED" ? "teal" : "gray"}>{PAYMENT_STATUS[status]}</Badge>;
 }
 
-/** UC-04.1 Danh sách đơn with status tabs. */
+/** UC-04.1 Danh sách đơn: stat cards, status chips, filters and the order table of the design. */
 export function OrdersPage() {
   const { can } = useSession();
   const navigate = useNavigate();
@@ -86,31 +93,72 @@ export function OrdersPage() {
     setPage(0);
   }
 
-  const total = Object.values(counts.data?.byStatus ?? {}).reduce((s, n) => s + (n ?? 0), 0);
+  const by = counts.data?.byStatus ?? {};
+  const total = Object.values(by).reduce((s, n) => s + (n ?? 0), 0);
+  const items = list.data?.items ?? [];
+  const pageSum = items.reduce((s, o) => s + o.total, 0);
+  const pageCod = items.reduce((s, o) => s + o.codAmount, 0);
+  const onePage = (list.data?.totalPages ?? 1) <= 1;
+
+  function exportCsv() {
+    downloadCsv(`don-hang-${new Date().toISOString().slice(0, 10)}.csv`, [
+      ["Mã đơn", "Kênh", "Khách hàng", "SĐT", "Sản phẩm", "Số lượng", "Tổng tiền", "COD", "Thanh toán", "Thời gian tạo", "Trạng thái", "Vận chuyển", "Mã vận đơn"],
+      ...items.map((o) => [
+        o.code,
+        o.channelName,
+        o.customerName,
+        o.customerPhone,
+        o.firstItemName,
+        o.itemCount,
+        o.total,
+        o.codAmount,
+        PAYMENT_SHORT[o.paymentMethod],
+        shortDateTime(o.orderedAt),
+        ORDER_STATUS[o.status].label,
+        o.carrier ? CARRIERS[o.carrier] : "",
+        o.trackingCode,
+      ]),
+    ]);
+  }
 
   return (
     <div>
-      <PageHead title="Đơn hàng" sub="Đơn tạo tay từ Facebook, Zalo, bán trực tiếp…">
-        {(counts.data?.openIssues ?? 0) > 0 && (
-          <button onClick={() => navigate("/app/issues")}>
-            ⚠ {counts.data?.openIssues} việc cần xử lý
-          </button>
-        )}
+      <PageHead title="Đơn hàng">
         {can("ORDER_MANUAL_MANAGE") && (
           <button className="primary" onClick={() => navigate("/app/orders/new")}>
-            + Tạo đơn
+            + Tạo đơn tay
           </button>
         )}
+        <button onClick={exportCsv} disabled={items.length === 0}>
+          Xuất Excel
+        </button>
       </PageHead>
+      <div className="stats">
+        <StatCard label="Chờ xử lý" value={num(by.PENDING ?? 0)} tone="green" />
+        <StatCard label="Đang giao" value={num(by.SHIPPING ?? 0)} />
+        <StatCard label="Trả hàng / Hoàn" value={num(by.RETURNING ?? 0)} tone="red" />
+        <StatCard
+          label="Cần xử lý"
+          value={
+            <Link to="/app/issues" className="red-text" style={{ textDecoration: "none" }}>
+              {num(counts.data?.openIssues ?? 0)}
+            </Link>
+          }
+          tone="red"
+        />
+      </div>
       {list.error && <div className="alert error">{list.error}</div>}
       <section className="card flush">
-        <div className="status-tabs">
-          {TABS.map((s) => (
-            <button key={s} className={status === s ? "active" : ""} onClick={() => filter("status", s)}>
-              {s === "" ? "Tất cả" : ORDER_STATUS[s].label}
-              <span className="count">{s === "" ? total : counts.data?.byStatus[s] ?? 0}</span>
-            </button>
-          ))}
+        <div className="list-head">
+          <Chips
+            items={TABS.map((s) => ({ key: s, label: s === "" ? "Tất cả" : ORDER_STATUS[s].label, count: s === "" ? total : by[s] ?? 0, alert: s === "RETURNING" }))}
+            value={status}
+            onChange={(s) => filter("status", s)}
+          />
+          <span className="spacer" />
+          <button className="icon-btn" title="Tải lại" onClick={() => list.reload()}>
+            ↻
+          </button>
         </div>
         <form
           className="toolbar"
@@ -119,9 +167,9 @@ export function OrdersPage() {
             filter("q", q.trim());
           }}
         >
-          <input className="search" placeholder="Mã đơn, SĐT, tên khách, mã vận đơn" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="search" placeholder="Mã đơn, mã vận đơn, người nhận, SĐT" value={q} onChange={(e) => setQ(e.target.value)} />
           <select value={get("channel")} onChange={(e) => filter("channel", e.target.value)}>
-            <option value="">Mọi kênh</option>
+            <option value="">Tất cả gian hàng</option>
             {(channels.data ?? []).map((c) => (
               <option key={c.channelAccountId} value={c.channelAccountId}>
                 {c.name}
@@ -137,50 +185,67 @@ export function OrdersPage() {
           <table>
             <thead>
               <tr>
+                <th className="stt">STT</th>
                 <th>Mã đơn</th>
                 <th>Khách hàng</th>
+                <th>SĐT</th>
                 <th>Sản phẩm</th>
-                <th>Kênh</th>
                 <th className="num">Tổng tiền</th>
-                <th className="num">Thu hộ</th>
-                <th>Thanh toán</th>
+                <th className="num">COD</th>
+                <th>Thời gian tạo</th>
                 <th>Trạng thái</th>
                 <th>Vận chuyển</th>
+                <th>Vấn đề</th>
               </tr>
             </thead>
             <tbody>
-              {(list.data?.items ?? []).map((o) => (
+              {items.map((o, index) => (
                 <tr key={o.orderId} className="clickable" onClick={() => navigate(`/app/orders/${o.orderId}`)}>
+                  <td className="stt">{(list.data?.page ?? 0) * (list.data?.size ?? 30) + index + 1}</td>
                   <td>
-                    <div className="mono strong">{o.code}</div>
-                    <div className="hint">{dateTime(o.orderedAt)}</div>
+                    <div className="stack">
+                      <span className="code-link">{o.code}</span>
+                      <ChannelBadge type={o.channelType} />
+                    </div>
                   </td>
+                  <td style={{ maxWidth: 140 }}>{o.customerName ?? <span className="muted">Khách lẻ</span>}</td>
+                  <td className="phone">{o.customerPhone ?? "—"}</td>
                   <td>
-                    <div>{o.customerName ?? <span className="muted">Khách lẻ</span>}</div>
-                    <div className="muted small">{o.customerPhone}</div>
-                  </td>
-                  <td>
-                    {o.firstItemName}
-                    <div className="muted small">{o.itemCount} sản phẩm</div>
-                  </td>
-                  <td>
-                    <Badge tone="blue">{CHANNEL_LABELS[o.channelType]}</Badge>
-                    <div className="hint">{o.channelName}</div>
+                    <div className="cell-main">
+                      <span className="thumb">{initials(o.firstItemName ?? "?")}</span>
+                      <div>
+                        <div className="strong" style={{ fontSize: "0.86rem" }}>
+                          {o.firstItemName ?? "—"}
+                        </div>
+                        <div className="sub">
+                          SL {o.itemCount}
+                          {o.firstItemSkuCode && ` · ${o.firstItemSkuCode}`}
+                        </div>
+                      </div>
+                    </div>
                   </td>
                   <td className="num strong">{money(o.total)}</td>
-                  <td className="num">{money(o.codAmount)}</td>
-                  <td>
-                    <PaymentBadge status={o.paymentStatus} />
+                  <td className="num">
+                    {money(o.codAmount)}
+                    <div className="hint">{PAYMENT_SHORT[o.paymentMethod]}</div>
                   </td>
+                  <td style={{ whiteSpace: "nowrap" }}>{shortDateTime(o.orderedAt)}</td>
                   <td>
-                    <StatusBadge status={o.status} />
+                    <OrderStatusBadge status={o.status} />
                   </td>
                   <td>
                     {o.carrier ? (
                       <>
                         <div>{CARRIERS[o.carrier]}</div>
-                        <div className="mono muted small">{o.trackingCode}</div>
+                        <div className="muted small">{o.trackingCode ?? "Chưa có mã vận đơn"}</div>
                       </>
+                    ) : (
+                      <span className="muted small">Chưa có mã vận đơn</span>
+                    )}
+                  </td>
+                  <td>
+                    {o.openIssueType ? (
+                      <span className="pill red">{ISSUE_TYPES[o.openIssueType as IssueType] ?? o.openIssueType}</span>
                     ) : (
                       <span className="muted">—</span>
                     )}
@@ -190,7 +255,20 @@ export function OrdersPage() {
             </tbody>
           </table>
         )}
-        <Pager page={list.data} onPage={setPage} />
+        {items.length > 0 && (
+          <div className="list-foot">
+            <span>
+              Số đơn <b>{num(list.data?.totalItems ?? items.length)}</b>
+            </span>
+            <span>
+              Người mua trả{onePage ? "" : " (trang này)"}: <b>{money(pageSum)}</b>
+            </span>
+            <span>
+              Thu hộ COD{onePage ? "" : " (trang này)"}: <b>{money(pageCod)}</b>
+            </span>
+          </div>
+        )}
+        {(list.data?.totalPages ?? 1) > 1 && <Pager page={list.data} onPage={setPage} />}
       </section>
     </div>
   );
@@ -364,11 +442,12 @@ export function OrderFormPage() {
       </PageHead>
       <Alert message={message} />
       {channels.error && <div className="alert error">{channels.error}</div>}
-      <div className="split">
-        <div>
+      <div className="order-form-top" style={{ gridTemplateColumns: "1fr" }}>
           <section className="card">
-            <h2>Sản phẩm</h2>
-            <SkuPicker onPick={pick} placeholder="Tìm SKU hoặc SKU gói để thêm vào đơn…" />
+            <h2 className="card-title">
+              <span className="ico">▣</span> Sản phẩm
+            </h2>
+            <SkuPicker onPick={pick} placeholder="Tìm tên sản phẩm, SKU hoặc mã vạch – chọn để thêm vào đơn" />
             <table style={{ marginTop: 12 }}>
               <thead>
                 <tr>
@@ -425,15 +504,111 @@ export function OrderFormPage() {
                 {lines.length === 0 && (
                   <tr>
                     <td colSpan={5} className="muted">
-                      Chưa có sản phẩm.
+                      Chưa có sản phẩm. Tìm và chọn một hoặc nhiều sản phẩm ở ô trên.
                     </td>
                   </tr>
                 )}
               </tbody>
             </table>
           </section>
+      </div>
+      <div className="order-form-grid">
           <section className="card">
-            <h2>Khách hàng & giao hàng</h2>
+            <h2 className="card-title">
+              <span className="ico">₫</span> Giá trị đơn hàng
+            </h2>
+            <label>
+              Hình thức
+              <select value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value as PaymentMethod })}>
+                {Object.entries(PAYMENT_METHOD).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {form.paymentMethod === "DEPOSIT" && (
+              <label>
+                Tiền cọc (₫)
+                <input inputMode="numeric" value={form.depositAmount} onChange={(e) => setForm({ ...form, depositAmount: digits(e.target.value) })} />
+              </label>
+            )}
+            <div className="form-grid three">
+              <label>
+                Giảm giá
+                <input inputMode="numeric" value={form.discount} onChange={(e) => setForm({ ...form, discount: digits(e.target.value) })} />
+              </label>
+              <label>
+                Phí ship
+                <input inputMode="numeric" value={form.shippingFee} onChange={(e) => setForm({ ...form, shippingFee: digits(e.target.value) })} />
+              </label>
+              <label>
+                Phụ thu
+                <input inputMode="numeric" value={form.surcharge} onChange={(e) => setForm({ ...form, surcharge: digits(e.target.value) })} />
+              </label>
+            </div>
+            <div className="sum-row">
+              <span className="muted">Tiền hàng</span>
+              <span>{money(subtotal)}</span>
+            </div>
+            <div className="sum-row total">
+              <span>Tổng đơn</span>
+              <span>{money(total)}</span>
+            </div>
+            <div className="sum-row">
+              <span className="muted">Đã trả trước</span>
+              <span>{money(prepaid)}</span>
+            </div>
+            <div className="sum-row strong">
+              <span>Thu hộ (COD)</span>
+              <span className="green-text">{money(Math.max(0, total - prepaid))}</span>
+            </div>
+          </section>
+          <section className="card">
+            <h2 className="card-title">
+              <span className="ico">⇄</span> Nguồn đơn
+            </h2>
+            <label>
+              Kênh chốt đơn *
+              <select
+                value={form.channelAccountId}
+                required
+                onChange={(e) => {
+                  const channel = usableChannels.find((c) => c.channelAccountId === e.target.value);
+                  setForm({ ...form, channelAccountId: e.target.value, warehouseId: channel?.defaultWarehouseId ?? form.warehouseId });
+                }}
+              >
+                {usableChannels.map((c) => (
+                  <option key={c.channelAccountId} value={c.channelAccountId}>
+                    {c.name} · {CHANNEL_LABELS[c.channelType]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Nguồn khách
+              <input value={form.customerSource} maxLength={100} placeholder="VD: Inbox page, comment livestream" onChange={(e) => setForm({ ...form, customerSource: e.target.value })} />
+            </label>
+            <label>
+              Kho xuất
+              <select value={form.warehouseId} onChange={(e) => setForm({ ...form, warehouseId: e.target.value })}>
+                {usableWarehouses.map((w) => (
+                  <option key={w.warehouseId} value={w.warehouseId}>
+                    {w.name}
+                    {!w.openingLocked && " (chưa chốt tồn đầu kỳ)"}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Ghi chú
+              <textarea rows={2} maxLength={1000} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+            </label>
+          </section>
+          <section className="card">
+            <h2 className="card-title">
+              <span className="ico">👤</span> Khách hàng & nhận hàng
+            </h2>
             <div className="form-grid">
               <label className="picker">
                 <span>
@@ -500,97 +675,6 @@ export function OrderFormPage() {
               </label>
             </div>
           </section>
-        </div>
-        <div>
-          <section className="card">
-            <h2>Thông tin đơn</h2>
-            <label>
-              Kênh bán *
-              <select
-                value={form.channelAccountId}
-                required
-                onChange={(e) => {
-                  const channel = usableChannels.find((c) => c.channelAccountId === e.target.value);
-                  setForm({ ...form, channelAccountId: e.target.value, warehouseId: channel?.defaultWarehouseId ?? form.warehouseId });
-                }}
-              >
-                {usableChannels.map((c) => (
-                  <option key={c.channelAccountId} value={c.channelAccountId}>
-                    {c.name} · {CHANNEL_LABELS[c.channelType]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Nguồn khách
-              <input value={form.customerSource} maxLength={100} placeholder="VD: Inbox page, comment livestream" onChange={(e) => setForm({ ...form, customerSource: e.target.value })} />
-            </label>
-            <label>
-              Kho xuất
-              <select value={form.warehouseId} onChange={(e) => setForm({ ...form, warehouseId: e.target.value })}>
-                {usableWarehouses.map((w) => (
-                  <option key={w.warehouseId} value={w.warehouseId}>
-                    {w.name}
-                    {!w.openingLocked && " (chưa chốt tồn đầu kỳ)"}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Ghi chú
-              <textarea rows={2} maxLength={1000} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-            </label>
-          </section>
-          <section className="card">
-            <h2>Thanh toán</h2>
-            <label>
-              Hình thức
-              <select value={form.paymentMethod} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value as PaymentMethod })}>
-                {Object.entries(PAYMENT_METHOD).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {form.paymentMethod === "DEPOSIT" && (
-              <label>
-                Tiền cọc (₫)
-                <input inputMode="numeric" value={form.depositAmount} onChange={(e) => setForm({ ...form, depositAmount: digits(e.target.value) })} />
-              </label>
-            )}
-            <div className="form-grid three">
-              <label>
-                Giảm giá
-                <input inputMode="numeric" value={form.discount} onChange={(e) => setForm({ ...form, discount: digits(e.target.value) })} />
-              </label>
-              <label>
-                Phí ship
-                <input inputMode="numeric" value={form.shippingFee} onChange={(e) => setForm({ ...form, shippingFee: digits(e.target.value) })} />
-              </label>
-              <label>
-                Phụ thu
-                <input inputMode="numeric" value={form.surcharge} onChange={(e) => setForm({ ...form, surcharge: digits(e.target.value) })} />
-              </label>
-            </div>
-            <div className="sum-row">
-              <span className="muted">Tiền hàng</span>
-              <span>{money(subtotal)}</span>
-            </div>
-            <div className="sum-row total">
-              <span>Tổng đơn</span>
-              <span>{money(total)}</span>
-            </div>
-            <div className="sum-row">
-              <span className="muted">Đã trả trước</span>
-              <span>{money(prepaid)}</span>
-            </div>
-            <div className="sum-row strong">
-              <span>Thu hộ (COD)</span>
-              <span className="green-text">{money(Math.max(0, total - prepaid))}</span>
-            </div>
-          </section>
-        </div>
       </div>
     </form>
   );
@@ -604,6 +688,7 @@ export function OrderDetailPage() {
   const order = useLoad(() => api.get<Order>(`${BASE}/orders/${orderId}`), [orderId]);
   const { message, busy, run } = useAction();
   const [dialog, setDialog] = useState<"ship" | "tracking" | "cancel" | "returning" | "receive" | null>(null);
+  const [tab, setTab] = useState<"lines" | "history">("lines");
   const o = order.data;
   if (order.error) return <div className="alert error">{order.error}</div>;
   if (!o) return <div className="muted">Đang tải…</div>;
@@ -616,18 +701,17 @@ export function OrderDetailPage() {
 
   const next = new Set(o.nextStatuses);
   const costView = o.totalCost !== null || can("COST_VIEW");
+  const returned = o.status === "RETURNED" || o.lines.some((l) => l.returnedIntact !== null);
 
   return (
     <div>
-      <Link className="back" to="/app/orders">
-        ← Đơn hàng
-      </Link>
       <PageHead
         title={`Đơn ${o.code}`}
         sub={
-          <>
-            <StatusBadge status={o.status} /> <PaymentBadge status={o.paymentStatus} /> · {o.channelName} · đặt {dateTime(o.orderedAt)}
-          </>
+          <span className="row" style={{ marginTop: 6 }}>
+            <OrderStatusBadge status={o.status} />
+            <PaymentBadge status={o.paymentStatus} />
+          </span>
         }
       >
         {manage && o.status === "PENDING" && (
@@ -649,7 +733,7 @@ export function OrderDetailPage() {
         )}
         {manage && next.has("DELIVERED") && (
           <button className="primary" disabled={busy} onClick={() => void act(() => api.post<Order>(`${BASE}/orders/${o.orderId}/status`, { status: "DELIVERED" }), "Đã ghi nhận giao thành công.")}>
-            Đã giao
+            Cập nhật kết quả giao
           </button>
         )}
         {manage && next.has("COMPLETED") && (
@@ -659,198 +743,259 @@ export function OrderDetailPage() {
         )}
         {can("RETURN_CONFIRM") && next.has("RETURNED") && (
           <button className="primary" onClick={() => setDialog("receive")}>
-            Nhận hàng hoàn
+            Xác nhận nhận hàng hoàn
           </button>
         )}
       </PageHead>
       <Alert message={message} />
       {o.status === "PENDING" && !o.stockReserved && <div className="alert warn">Kho chưa chốt tồn đầu kỳ nên đơn chưa giữ hàng; hàng sẽ được giữ khi chốt.</div>}
       {o.cancelReason && <div className="alert error">Lý do hủy: {o.cancelReason}</div>}
-      <div className="split">
-        <div>
-          <section className="card flush">
-            <table>
-              <thead>
-                <tr>
-                  <th>Sản phẩm</th>
-                  <th className="num">SL</th>
-                  <th className="num">Đơn giá</th>
-                  <th className="num">Thành tiền</th>
-                  {costView && <th className="num">Giá vốn</th>}
-                  {(o.status === "RETURNED" || o.lines.some((l) => l.returnedIntact !== null)) && <th className="num">Hoàn về (tốt / lỗi)</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {o.lines.map((l) => (
-                  <tr key={l.lineId}>
-                    <td>
-                      <Link to={`/app/stock/${l.skuId}`} className="mono">
-                        {l.skuCode}
-                      </Link>{" "}
-                      {l.kind === "BUNDLE" && <Badge tone="purple">Gói</Badge>}
-                      <div className="muted small">{l.name}</div>
-                    </td>
-                    <td className="num">{l.quantity}</td>
-                    <td className="num">{money(l.unitPrice)}</td>
-                    <td className="num strong">{money(l.lineTotal)}</td>
-                    {costView && <td className="num">{l.unitCost === null ? <Badge tone="amber">Thiếu</Badge> : money(l.unitCost)}</td>}
-                    {(o.status === "RETURNED" || o.lines.some((x) => x.returnedIntact !== null)) && (
-                      <td className="num">
-                        {l.returnedIntact ?? 0} / {l.returnedDamaged ?? 0}
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <div style={{ padding: "12px 16px", maxWidth: 360, marginLeft: "auto" }}>
-              <div className="sum-row">
-                <span className="muted">Tiền hàng</span>
-                <span>{money(o.subtotal)}</span>
-              </div>
-              {o.discount > 0 && (
-                <div className="sum-row">
-                  <span className="muted">Giảm giá</span>
-                  <span>−{money(o.discount)}</span>
-                </div>
-              )}
-              {o.shippingFee > 0 && (
-                <div className="sum-row">
-                  <span className="muted">Phí ship</span>
-                  <span>{money(o.shippingFee)}</span>
-                </div>
-              )}
-              {o.surcharge > 0 && (
-                <div className="sum-row">
-                  <span className="muted">Phụ thu</span>
-                  <span>{money(o.surcharge)}</span>
-                </div>
-              )}
-              <div className="sum-row total">
-                <span>Tổng đơn</span>
-                <span>{money(o.total)}</span>
-              </div>
-              <div className="sum-row">
-                <span className="muted">Đã trả trước</span>
-                <span>{money(o.prepaid)}</span>
-              </div>
-              <div className="sum-row strong">
-                <span>Thu hộ (COD)</span>
-                <span className="green-text">{money(o.codAmount)}</span>
-              </div>
-              {o.totalCost !== null && (
-                <>
-                  <div className="sum-row">
-                    <span className="muted">Giá vốn</span>
-                    <span>{money(o.totalCost)}</span>
-                  </div>
-                  <div className="sum-row">
-                    <span className="muted">Lãi gộp</span>
-                    <span className="strong">{money(o.grossProfit)}</span>
-                  </div>
-                </>
-              )}
+      <div className="info-grid">
+        <section className="info-card">
+          <h3>
+            <span className="ico">👤</span> Khách hàng
+          </h3>
+          <div className="info-row">
+            <span>Người nhận</span>
+            <span>{o.customer?.name ?? "Khách lẻ"}</span>
+          </div>
+          <div className="info-row">
+            <span>Điện thoại</span>
+            <span>{o.customer?.phone ?? "—"}</span>
+          </div>
+          <div className="info-row">
+            <span>Địa chỉ</span>
+            <span>{[o.customer?.addressLine, o.customer?.ward, o.customer?.district, o.customer?.province].filter(Boolean).join(", ") || "—"}</span>
+          </div>
+        </section>
+        <section className="info-card">
+          <h3>
+            <span className="ico">🚚</span> Vận chuyển
+          </h3>
+          <div className="info-row">
+            <span>Đơn vị</span>
+            <span>{o.carrier ? CARRIERS[o.carrier] : "—"}</span>
+          </div>
+          <div className="info-row">
+            <span>Mã vận đơn</span>
+            <span>{o.trackingCode ?? "—"}</span>
+          </div>
+          <div className="info-row">
+            <span>Kho xuất</span>
+            <span>{o.warehouseName}</span>
+          </div>
+          <div className="info-row">
+            <span>Phí ship khách trả</span>
+            <span>{money(o.shippingFee)}</span>
+          </div>
+          {o.carrierFee !== null && (
+            <div className="info-row">
+              <span>Phí trả nhà vận chuyển</span>
+              <span>{money(o.carrierFee)}</span>
             </div>
-          </section>
-          <section className="card">
-            <h2>Lịch sử trạng thái</h2>
-            <ul className="timeline">
-              {o.history.map((h, index) => (
-                <li key={index}>
-                  <div>
-                    <strong>{ORDER_STATUS[h.toStatus].label}</strong> <span className="muted small">{dateTime(h.changedAt)}</span>
-                  </div>
-                  <div className="muted small">
-                    {h.changedByName ?? "Hệ thống"}
-                    {h.note && ` · ${h.note}`}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-        <div>
-          <section className="card">
-            <h2>Khách hàng</h2>
-            {o.customer ? (
-              <dl className="kv">
-                <dt>Tên</dt>
-                <dd>{o.customer.name ?? "—"}</dd>
-                <dt>Điện thoại</dt>
-                <dd>{o.customer.phone ?? "—"}</dd>
-                <dt>Địa chỉ</dt>
-                <dd>{[o.customer.addressLine, o.customer.ward, o.customer.district, o.customer.province].filter(Boolean).join(", ") || "—"}</dd>
-              </dl>
-            ) : (
-              <p className="muted">Khách lẻ</p>
-            )}
-          </section>
-          <section className="card">
-            <h2>Đơn & vận chuyển</h2>
-            <dl className="kv">
-              <dt>Kênh</dt>
-              <dd>
-                {o.channelName} ({CHANNEL_LABELS[o.channelType]})
-              </dd>
-              {o.customerSource && (
-                <>
-                  <dt>Nguồn khách</dt>
-                  <dd>{o.customerSource}</dd>
-                </>
+          )}
+          {o.shippedAt && (
+            <div className="info-row">
+              <span>Bàn giao</span>
+              <span>{dateTime(o.shippedAt)}</span>
+            </div>
+          )}
+          {o.deliveredAt && (
+            <div className="info-row">
+              <span>Giao thành công</span>
+              <span>{dateTime(o.deliveredAt)}</span>
+            </div>
+          )}
+        </section>
+        <section className="info-card">
+          <h3>
+            <span className="ico">₫</span> Thanh toán
+          </h3>
+          <div className="info-row">
+            <span>Phương thức</span>
+            <span>{PAYMENT_SHORT[o.paymentMethod]}</span>
+          </div>
+          <div className="info-row">
+            <span>Tiền hàng</span>
+            <span>{money(o.subtotal)}</span>
+          </div>
+          <div className="info-row">
+            <span>Giảm giá</span>
+            <span>{money(o.discount)}</span>
+          </div>
+          <div className="info-row">
+            <span>Khách phải trả</span>
+            <span className="green-text">{money(o.total)}</span>
+          </div>
+          <div className="info-row">
+            <span>Trạng thái thu</span>
+            <span>
+              {manage && o.status !== "CANCELLED" ? (
+                <select
+                  value={o.paymentStatus}
+                  disabled={busy}
+                  style={{ width: "auto", padding: "2px 6px" }}
+                  onChange={(e) => void act(() => api.post<Order>(`${BASE}/orders/${o.orderId}/payment`, { paymentStatus: e.target.value }), "Đã cập nhật thanh toán.")}
+                >
+                  {Object.entries(PAYMENT_STATUS).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                PAYMENT_STATUS[o.paymentStatus]
               )}
-              <dt>Kho xuất</dt>
-              <dd>{o.warehouseName}</dd>
-              <dt>Phụ trách</dt>
-              <dd>{o.assigneeName ?? "—"}</dd>
-              <dt>Đơn vị vận chuyển</dt>
-              <dd>{o.carrier ? CARRIERS[o.carrier] : "—"}</dd>
-              <dt>Mã vận đơn</dt>
-              <dd className="mono">{o.trackingCode ?? "—"}</dd>
-              {o.carrierFee !== null && (
-                <>
-                  <dt>Phí vận chuyển</dt>
-                  <dd>{money(o.carrierFee)}</dd>
-                </>
-              )}
-              <dt>Bàn giao</dt>
-              <dd>{dateTime(o.shippedAt)}</dd>
-              <dt>Giao thành công</dt>
-              <dd>{dateTime(o.deliveredAt)}</dd>
-              {o.note && (
-                <>
-                  <dt>Ghi chú</dt>
-                  <dd style={{ whiteSpace: "pre-wrap" }}>{o.note}</dd>
-                </>
-              )}
-            </dl>
-          </section>
-          <section className="card">
-            <h2>Thanh toán</h2>
-            <dl className="kv">
-              <dt>Hình thức</dt>
-              <dd>{PAYMENT_METHOD[o.paymentMethod]}</dd>
-              <dt>Trạng thái</dt>
-              <dd>
-                {manage && o.status !== "CANCELLED" ? (
-                  <select
-                    value={o.paymentStatus}
-                    disabled={busy}
-                    onChange={(e) => void act(() => api.post<Order>(`${BASE}/orders/${o.orderId}/payment`, { paymentStatus: e.target.value }), "Đã cập nhật thanh toán.")}
-                  >
-                    {Object.entries(PAYMENT_STATUS).map(([key, label]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  PAYMENT_STATUS[o.paymentStatus]
-                )}
-              </dd>
-            </dl>
-          </section>
-        </div>
+            </span>
+          </div>
+          <div className="money-box">
+            <span>Đã trả trước</span>
+            <span>{money(o.prepaid)}</span>
+          </div>
+        </section>
+        <section className="info-card">
+          <h3>
+            <span className="ico">⇄</span> Nguồn đơn
+          </h3>
+          <div className="info-row">
+            <span>Kênh</span>
+            <span>{o.channelName}</span>
+          </div>
+          <div className="info-row">
+            <span>Mã đơn</span>
+            <span>{o.code}</span>
+          </div>
+          <div className="info-row">
+            <span>Đặt lúc</span>
+            <span>{shortDateTime(o.orderedAt)}</span>
+          </div>
+          <div className="info-row">
+            <span>Nguồn khách</span>
+            <span>{o.customerSource ?? "—"}</span>
+          </div>
+          <div className="info-row">
+            <span>Phụ trách</span>
+            <span>{o.assigneeName ?? "—"}</span>
+          </div>
+        </section>
       </div>
+      <div className="note-grid">
+        <section className="card" style={{ marginBottom: 0 }}>
+          <h3 style={{ marginTop: 0 }}>Ghi chú</h3>
+          <div className="empty-box" style={{ textAlign: "left", marginTop: 0, whiteSpace: "pre-wrap", color: o.note ? "var(--text)" : undefined }}>
+            {o.note ?? "Chưa có ghi chú."}
+          </div>
+          <div className="hint" style={{ marginTop: 8 }}>
+            Ghi chú sửa được khi đơn còn chờ xử lý (Sửa đơn).
+          </div>
+        </section>
+        <section className="collect-card">
+          <div className="info-row">
+            <span>Tiền cần thu</span>
+            <span>{money(o.codAmount)}</span>
+          </div>
+          <div className="info-row">
+            <span>COD</span>
+            <span>{money(o.codAmount)}</span>
+          </div>
+          {o.totalCost !== null && (
+            <>
+              <div className="info-row">
+                <span>Giá vốn</span>
+                <span>{money(o.totalCost)}</span>
+              </div>
+              <div className="info-row">
+                <span>Lãi gộp</span>
+                <span className="green-text">{money(o.grossProfit)}</span>
+              </div>
+            </>
+          )}
+          <div className="hint" style={{ marginTop: 6 }}>
+            Đơn sàn: sàn thu tiền của người mua, tiền về qua Quyết toán.
+          </div>
+        </section>
+      </div>
+      <Segmented
+        items={[
+          { key: "lines", label: "Dòng hàng & tiền", count: o.lines.length },
+          { key: "history", label: "Lịch sử trạng thái", count: o.history.length },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab === "lines" ? (
+        <section className="card flush">
+          <table>
+            <thead>
+              <tr>
+                <th>Sản phẩm</th>
+                <th>SKU nội bộ</th>
+                <th className="num">SL</th>
+                <th className="num">Đơn giá</th>
+                <th className="num">Thành tiền</th>
+                {costView && <th className="num">Giá vốn</th>}
+                {returned && <th className="num">Hoàn về (tốt / lỗi)</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {o.lines.map((l) => (
+                <tr key={l.lineId}>
+                  <td className="strong">
+                    {l.name} {l.kind === "BUNDLE" && <Badge tone="purple">Gói</Badge>}
+                  </td>
+                  <td>
+                    <Link to={`/app/stock/${l.skuId}`}>{l.skuCode}</Link>
+                  </td>
+                  <td className="num">{l.quantity}</td>
+                  <td className="num">{money(l.unitPrice)}</td>
+                  <td className="num strong">{money(l.lineTotal)}</td>
+                  {costView && <td className="num">{l.unitCost === null ? <Badge tone="amber">Thiếu</Badge> : money(l.unitCost)}</td>}
+                  {returned && (
+                    <td className="num">
+                      {l.returnedIntact ?? 0} / {l.returnedDamaged ?? 0}
+                    </td>
+                  )}
+                </tr>
+              ))}
+              {[
+                ["Tổng tiền hàng", o.subtotal],
+                ["Giảm giá người bán", o.discount],
+                ["Phí vận chuyển người mua trả", o.shippingFee],
+                ...(o.surcharge > 0 ? [["Phụ thu", o.surcharge] as [string, number]] : []),
+              ].map(([label, value]) => (
+                <tr key={label as string} className="sum">
+                  <td colSpan={4}>{label}</td>
+                  <td className="num">{money(value as number)}</td>
+                  {costView && <td />}
+                  {returned && <td />}
+                </tr>
+              ))}
+              <tr className="sum total">
+                <td colSpan={4}>Tổng người mua trả</td>
+                <td className="num">{money(o.total)}</td>
+                {costView && <td />}
+                {returned && <td />}
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      ) : (
+        <section className="card">
+          <ul className="timeline">
+            {o.history.map((h, index) => (
+              <li key={index}>
+                <div>
+                  <strong>{ORDER_STATUS[h.toStatus].label}</strong> <span className="muted small">{dateTime(h.changedAt)}</span>
+                </div>
+                <div className="muted small">
+                  {h.changedByName ?? "Hệ thống"}
+                  {h.note && ` · ${h.note}`}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {dialog === "ship" && <ShipModal order={o} busy={busy} onClose={() => setDialog(null)} onSubmit={(body) => act(() => api.post<Order>(`${BASE}/orders/${o.orderId}/ship`, body), "Đã bàn giao cho đơn vị vận chuyển.")} />}
       {dialog === "tracking" && (
         <ShipModal order={o} busy={busy} trackingOnly onClose={() => setDialog(null)} onSubmit={(body) => act(() => api.put<Order>(`${BASE}/orders/${o.orderId}/tracking`, body), "Đã cập nhật vận đơn.")} />

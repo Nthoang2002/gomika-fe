@@ -69,12 +69,12 @@ export const CHANNEL_LABELS: Record<ChannelType, string> = {
 };
 
 export const ORDER_STATUS: Record<OrderStatus, { label: string; tone: string }> = {
-  PENDING: { label: "Chờ xử lý", tone: "amber" },
-  SHIPPING: { label: "Đang giao", tone: "blue" },
+  PENDING: { label: "Chờ xử lý", tone: "blue" },
+  SHIPPING: { label: "Đang giao", tone: "indigo" },
   DELIVERED: { label: "Đã giao", tone: "teal" },
   COMPLETED: { label: "Hoàn tất", tone: "green" },
   CANCELLED: { label: "Đã hủy", tone: "gray" },
-  RETURNING: { label: "Đang hoàn", tone: "red" },
+  RETURNING: { label: "Trả hàng / Hoàn", tone: "orange" },
   RETURNED: { label: "Đã hoàn", tone: "purple" },
 };
 
@@ -92,8 +92,8 @@ export const PAYMENT_STATUS: Record<PaymentStatus, string> = {
 
 export const CARRIERS: Record<Carrier, string> = {
   SPX: "SPX Express",
-  GHN: "Giao Hàng Nhanh",
-  GHTK: "Giao Hàng Tiết Kiệm",
+  GHN: "GHN",
+  GHTK: "GHTK",
   JT: "J&T Express",
   VIETTEL_POST: "Viettel Post",
   AHAMOVE: "Ahamove",
@@ -354,3 +354,106 @@ export function initials(name: string) {
   const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : name.slice(0, 2);
   return letters.toUpperCase();
 }
+
+/** Channel badge colours of the order list (Website blue, Shopee orange, TikTok black…). */
+export const CHANNEL_TONE: Record<ChannelType, string> = {
+  DIRECT: "green",
+  SHOPEE: "orange",
+  TIKTOK_SHOP: "dark",
+  WEBSITE: "blue",
+  FACEBOOK_PAGE: "gray",
+  ZALO: "blue",
+  FILE_IMPORT: "gray",
+};
+
+export function ChannelBadge({ type }: { type: ChannelType }) {
+  return <span className={`pill ${CHANNEL_TONE[type]}`}>{CHANNEL_LABELS[type]}</span>;
+}
+
+/** Order status in the solid style of the design. */
+export function OrderStatusBadge({ status }: { status: OrderStatus }) {
+  return <span className={`pill solid ${ORDER_STATUS[status].tone}`}>{ORDER_STATUS[status].label}</span>;
+}
+
+/** White stat card with the short green accent bar on top. */
+export function StatCard({ label, value, tone }: { label: string; value: ReactNode; tone?: "green" | "red" | "amber" }) {
+  return (
+    <div className="stat">
+      <div className="label">{label}</div>
+      <div className={`value ${tone ? tone + "-text" : ""}`}>{value}</div>
+    </div>
+  );
+}
+
+/** Rounded filter chips with counts, as on the order and stock lists. */
+export function Chips<T extends string>({
+  items,
+  value,
+  onChange,
+}: {
+  items: { key: T; label: string; count?: number; alert?: boolean }[];
+  value: T;
+  onChange: (key: T) => void;
+}) {
+  return (
+    <div className="chips">
+      {items.map((item) => (
+        <button type="button" key={item.key} className={value === item.key ? "active" : ""} onClick={() => onChange(item.key)}>
+          {item.label}
+          {item.count !== undefined && <span className={`count ${item.alert && item.count > 0 ? "alert" : ""}`}>{item.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Grey segmented tabs ("Dòng hàng & tiền 1 | Lịch sử trạng thái 4 | …"). */
+export function Segmented<T extends string>({
+  items,
+  value,
+  onChange,
+}: {
+  items: { key: T; label: string; count?: number }[];
+  value: T;
+  onChange: (key: T) => void;
+}) {
+  return (
+    <div className="segmented">
+      {items.map((item) => (
+        <button type="button" key={item.key} className={value === item.key ? "active" : ""} onClick={() => onChange(item.key)}>
+          {item.label}
+          {item.count !== undefined && <span className="count">{item.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** "16/10 11:20" as in the order list. */
+export function shortDateTime(value: string | null | undefined) {
+  if (!value) return "—";
+  const d = new Date(value);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** Downloads rows as a CSV file that Excel opens with Vietnamese text intact. */
+export function downloadCsv(fileName: string, rows: (string | number | null)[][]) {
+  const cell = (v: string | number | null) => {
+    const s = v === null ? "" : String(v);
+    return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const blob = new Blob(["﻿" + rows.map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export const PAYMENT_SHORT: Record<PaymentMethod, string> = {
+  COD: "COD",
+  BANK_TRANSFER: "Chuyển khoản",
+  DEPOSIT: "Đã cọc",
+};

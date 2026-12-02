@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useSession } from "../session";
 import type { Channel, ChannelType, Customer, Issue, IssueType, Page, WarehouseDetail } from "../types";
-import { Alert, Badge, BASE, CHANNEL_LABELS, dateTime, Empty, ISSUE_TYPES, Modal, PageHead, Pager, query, useAction, useLoad } from "../ui";
+import { Alert, Badge, BASE, CHANNEL_LABELS, dateTime, Empty, ISSUE_TYPES, Modal, PageHead, Pager, query, Segmented, useAction, useLoad } from "../ui";
 
 /** Customers remembered from manual orders (UC-04.9 step 4). */
 export function CustomersPage() {
@@ -244,9 +244,18 @@ export function IssuesPage() {
 
   return (
     <div>
-      <PageHead title="Cần xử lý" sub="Việc hệ thống phát hiện: đơn thiếu hàng, thiếu giá vốn, hàng hoàn thiếu hoặc quá hạn. Nhiều việc tự đóng khi đã ổn." />
+      <PageHead title="Cần xử lý" />
       <Alert message={message} />
       {list.error && <div className="alert error">{list.error}</div>}
+      <Segmented
+        items={[
+          { key: "OPEN" as const, label: "Đang mở", count: Object.values(counts.data ?? {}).reduce((s, n) => s + (n ?? 0), 0) },
+          { key: "CLOSED" as const, label: "Đã xử lý" },
+          { key: "IGNORED" as const, label: "Đã bỏ qua" },
+        ]}
+        value={status}
+        onChange={(s) => (setStatus(s), setPage(0))}
+      />
       <div className="stats">
         {(Object.keys(ISSUE_TYPES) as IssueType[]).map((t) => (
           <button key={t} className={`stat ${type === t ? "active" : ""}`} style={{ textAlign: "left", borderColor: type === t ? "var(--primary)" : undefined }} onClick={() => (setType(type === t ? "" : t), setPage(0))}>
@@ -256,42 +265,37 @@ export function IssuesPage() {
         ))}
       </div>
       <section className="card flush">
-        <div className="status-tabs">
-          {(["OPEN", "CLOSED", "IGNORED"] as const).map((s) => (
-            <button key={s} className={status === s ? "active" : ""} onClick={() => (setStatus(s), setPage(0))}>
-              {s === "OPEN" ? "Đang mở" : s === "CLOSED" ? "Đã xử lý" : "Đã bỏ qua"}
-            </button>
-          ))}
-        </div>
         {list.data?.items.length === 0 ? (
           <Empty>{status === "OPEN" ? "Không có việc cần xử lý. 🎉" : "Không có mục nào."}</Empty>
         ) : (
           <table>
             <thead>
               <tr>
-                <th>Loại</th>
-                <th>Mức</th>
+                <th className="stt">STT</th>
+                <th>Lý do</th>
+                <th>Mức độ</th>
                 <th>Đối tượng</th>
                 <th>Mô tả</th>
-                <th>Phát hiện</th>
+                <th>Lần gặp</th>
                 <th />
               </tr>
             </thead>
             <tbody>
-              {(list.data?.items ?? []).map((i) => (
+              {(list.data?.items ?? []).map((i, index) => (
                 <tr key={i.issueId}>
+                  <td className="stt">{(list.data?.page ?? 0) * 50 + index + 1}</td>
                   <td className="strong">{ISSUE_TYPES[i.type]}</td>
                   <td>
                     <Badge tone={SEVERITY[i.severity].tone}>{SEVERITY[i.severity].label}</Badge>
                   </td>
-                  <td className="mono">{i.targetType === "ORDER" ? <Link to={`/app/orders/${i.targetId}`}>{i.targetCode ?? "Đơn"}</Link> : i.targetCode ?? "—"}</td>
+                  <td>{i.targetType === "ORDER" ? <Link to={`/app/orders/${i.targetId}`}>{i.targetCode ?? "Đơn"}</Link> : i.targetCode ?? "—"}</td>
                   <td>
                     {i.description}
                     {i.resolutionNote && <div className="hint">Ghi chú: {i.resolutionNote}</div>}
                   </td>
-                  <td>
-                    {dateTime(i.firstSeenAt)}
-                    {i.seenCount > 1 && <div className="hint">gặp {i.seenCount} lần, gần nhất {dateTime(i.lastSeenAt)}</div>}
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    <strong>{i.seenCount}</strong>
+                    <div className="hint">{dateTime(i.lastSeenAt)}</div>
                     {i.closedAt && <div className="hint">đóng {dateTime(i.closedAt)}</div>}
                   </td>
                   <td className="actions">

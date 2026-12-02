@@ -8,6 +8,7 @@ interface NavChild {
   to?: string;
   label: string;
   show?: boolean;
+  count?: number;
 }
 
 interface NavGroup {
@@ -42,7 +43,7 @@ export function AppLayout() {
   const groups: NavGroup[] = [
     {
       key: "shop",
-      icon: "⚙",
+      icon: "store",
       label: "Shop & người dùng",
       children: [
         { to: "/app/members", label: "Nhân viên", show: can("MEMBER_INVITE") || can("MEMBER_MANAGE") },
@@ -55,7 +56,7 @@ export function AppLayout() {
     },
     {
       key: "channels",
-      icon: "⇄",
+      icon: "share",
       label: "Kênh bán",
       children: [
         { to: "/app/channels", label: "Kênh bán hàng", show: can("CHANNEL_VIEW") },
@@ -64,7 +65,7 @@ export function AppLayout() {
     },
     {
       key: "products",
-      icon: "◇",
+      icon: "tag",
       label: "Sản phẩm",
       children: [
         { to: "/app/products", label: "Sản phẩm", show: can("PRODUCT_VIEW") },
@@ -76,18 +77,18 @@ export function AppLayout() {
     },
     {
       key: "orders",
-      icon: "▤",
+      icon: "clipboard",
       label: "Đơn hàng",
       children: [
         { to: "/app/orders", label: "Danh sách đơn", show: can("ORDER_VIEW") },
         { to: "/app/orders/new", label: "Tạo đơn tay", show: can("ORDER_MANUAL_MANAGE") },
         { to: "/app/customers", label: "Khách hàng", show: can("ORDER_VIEW") },
-        { to: "/app/issues", label: "Cần xử lý", show: can("ORDER_VIEW") },
+        { to: "/app/issues", label: "Cần xử lý", show: can("ORDER_VIEW"), count: openIssues },
       ],
     },
     {
       key: "stock",
-      icon: "▦",
+      icon: "box",
       label: "Kho & nhập hàng",
       children: [
         { to: "/app/stock", label: "Tồn kho", show: can("STOCK_VIEW") },
@@ -98,7 +99,7 @@ export function AppLayout() {
     },
     {
       key: "money",
-      icon: "₫",
+      icon: "wallet",
       label: "Tiền & báo cáo",
       children: [{ label: "Doanh thu" }, { label: "Lợi nhuận" }, { label: "Đối soát COD" }],
     },
@@ -129,7 +130,7 @@ export function AppLayout() {
           <span className="muted">⇅</span>
         </button>
         <NavLink end to="/app" className="nav-item">
-          <span className="nav-ico">⌂</span> Tổng quan
+          <NavIcon name="grid" /> Tổng quan
         </NavLink>
         {visible.map((group) => (
           <SidebarGroup
@@ -137,16 +138,12 @@ export function AppLayout() {
             group={group}
             active={group === activeGroup}
             isActive={activeChild}
-            badge={
-              group.key === "orders" && (pendingOrders > 0 || openIssues > 0) ? (
-                <span className={`nav-count ${openIssues > 0 ? "alert-dot" : ""}`}>{pendingOrders || openIssues}</span>
-              ) : null
-            }
+            badge={group.key === "orders" && pendingOrders > 0 && group !== activeGroup ? <span className="group-count">{pendingOrders}</span> : null}
           />
         ))}
         <div className="sidebar-foot">
           <button className="nav-item" onClick={() => void logout().then(() => navigate("/login"))}>
-            <span className="nav-ico">⎋</span> Đăng xuất
+            <NavIcon name="logout" /> Đăng xuất
           </button>
         </div>
       </nav>
@@ -154,7 +151,9 @@ export function AppLayout() {
         <span className="crumbs">
           {activeGroup ? (
             <>
-              {activeGroup.label} / <strong>{activePage?.label}</strong>
+              {activeGroup.label}
+              <span className="sep">›</span>
+              <strong>{activePage?.label}</strong>
             </>
           ) : (
             <strong>Tổng quan</strong>
@@ -163,7 +162,8 @@ export function AppLayout() {
         <span className="spacer" />
         {can("ORDER_VIEW") && (
           <button className="bell" title="Cần xử lý" onClick={() => navigate("/app/issues")}>
-            🔔{openIssues > 0 && <span className="dot">{openIssues}</span>}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            {openIssues > 0 && <span className="dot">{openIssues}</span>}
           </button>
         )}
         <span className="plan-badge">Bản v1</span>
@@ -196,11 +196,11 @@ function SidebarGroup({
   }, [active]);
   return (
     <div className="nav-group">
-      <button className={open ? "open" : ""} onClick={() => setOpen(!open)}>
-        <span className="nav-ico">{group.icon}</span>
-        {group.label}
+      <button className={active ? "current" : ""} onClick={() => setOpen(!open)}>
+        <NavIcon name={group.icon} />
+        <span className="label">{group.label}</span>
         {badge}
-        <span className="chev">{open ? "▴" : "▾"}</span>
+        <svg className="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? "rotate(180deg)" : undefined }}><path d="m6 9 6 6 6-6" /></svg>
       </button>
       {open && (
         <div className="nav-children">
@@ -208,6 +208,7 @@ function SidebarGroup({
             child.to ? (
               <NavLink key={child.label} to={child.to} end className={() => (isActive(child) ? "active" : "")}>
                 {child.label}
+                {!!child.count && <span className="child-count">{child.count}</span>}
               </NavLink>
             ) : (
               <span key={child.label} className="soon" title="Sắp có">
@@ -218,5 +219,27 @@ function SidebarGroup({
         </div>
       )}
     </div>
+  );
+}
+
+const ICON_PATHS: Record<string, string[]> = {
+  grid: ["M3 3h7v7H3z", "M14 3h7v7h-7z", "M14 14h7v7h-7z", "M3 14h7v7H3z"],
+  store: ["M3 9l1.5-5h15L21 9", "M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z", "M5 12v8h14v-8", "M10 20v-5h4v5"],
+  share: ["M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M8.6 13.5l6.8 4", "M15.4 6.5l-6.8 4"],
+  tag: ["M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z", "M7.5 7.5h.01"],
+  clipboard: ["M9 3h6v4H9z", "M9 5H6a1 1 0 0 0-1 1v15h14V6a1 1 0 0 0-1-1h-3", "M9 12h6", "M9 16h6"],
+  box: ["M21 8 12 3 3 8v8l9 5 9-5z", "M3 8l9 5 9-5", "M12 13v8"],
+  wallet: ["M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "M3 7l12-4v4", "M17 13.5h.01"],
+  logout: ["M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "M16 17l5-5-5-5", "M21 12H9"],
+};
+
+/** Line icons of the sidebar, drawn like the design's outline set. */
+function NavIcon({ name }: { name: string }) {
+  return (
+    <svg className="nav-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      {(ICON_PATHS[name] ?? []).map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
   );
 }

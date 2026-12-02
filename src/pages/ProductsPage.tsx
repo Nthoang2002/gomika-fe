@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useSession } from "../session";
 import type { Page, ProductSummary } from "../types";
-import { BASE, Empty, money, PageHead, Pager, query, StatusPill, useLoad } from "../ui";
+import { BASE, Empty, money, num, PageHead, Pager, query, StatusPill, useLoad } from "../ui";
 import { ProductForm } from "./ProductForm";
 
 /** Screen 29 · Sản phẩm (UC-03.2 product list). */
@@ -31,9 +31,13 @@ export function ProductsPage() {
     setPage(0);
   }
 
+  const items = list.data?.items ?? [];
+  const costView = items.some((p) => p.minCost !== null);
+  const stockView = items.some((p) => p.onHand !== null);
+
   return (
     <div>
-      <PageHead title="Sản phẩm" sub="Sản phẩm, biến thể và giá bán của shop">
+      <PageHead title="Sản phẩm">
         {can("PRODUCT_MANAGE") && (
           <button className="primary" onClick={() => setAdding(true)}>
             + Thêm sản phẩm
@@ -74,6 +78,14 @@ export function ProductsPage() {
                 <th>Danh mục</th>
                 <th>Mẫu mã</th>
                 <th className="num">Giá bán</th>
+                {costView && <th className="num">Giá vốn</th>}
+                {stockView && (
+                  <>
+                    <th className="num">Tồn kho</th>
+                    <th className="num">Đang giữ</th>
+                    <th className="num">Có thể bán</th>
+                  </>
+                )}
                 <th>Trạng thái</th>
                 <th />
               </tr>
@@ -97,18 +109,36 @@ export function ProductsPage() {
                   <td className="num">
                     {p.minSalePrice === p.maxSalePrice ? money(p.minSalePrice) : `${money(p.minSalePrice)} – ${money(p.maxSalePrice)}`}
                   </td>
+                  {costView && (
+                    <td className="num">
+                      {p.minCost === null ? <span className="muted">—</span> : p.minCost === p.maxCost ? money(p.minCost) : `${money(p.minCost)} – ${money(p.maxCost)}`}
+                    </td>
+                  )}
+                  {stockView && (
+                    <>
+                      <td className="num">{num(p.onHand ?? 0)}</td>
+                      <td className="num">{num(p.reserved ?? 0)}</td>
+                      <td className="num strong">{num((p.onHand ?? 0) - (p.reserved ?? 0))}</td>
+                    </>
+                  )}
                   <td>
                     <StatusPill status={p.status} />
                   </td>
                   <td className="actions">
-                    <button className="link">Xem</button>
+                    <button className="link">{can("PRODUCT_MANAGE") ? "Sửa" : "Xem"}</button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
-        <Pager page={list.data} onPage={setPage} />
+        {(list.data?.items.length ?? 0) > 0 && (
+          <div className="list-foot">
+            {num(list.data?.totalItems ?? 0)} sản phẩm · {num((list.data?.items ?? []).reduce((s, p) => s + p.variantCount, 0))} SKU
+            {(list.data?.totalPages ?? 1) > 1 && " (trang này)"}
+          </div>
+        )}
+        {(list.data?.totalPages ?? 1) > 1 && <Pager page={list.data} onPage={setPage} />}
       </section>
       {adding && (
         <ProductForm
