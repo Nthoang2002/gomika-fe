@@ -12,6 +12,15 @@ import { BusinessProfilePage } from "./pages/BusinessProfilePage";
 import { MembersPage } from "./pages/MembersPage";
 import { RolesPage } from "./pages/RolesPage";
 import { AuditLogPage } from "./pages/AuditLogPage";
+import { ProductsPage, CategoriesPage } from "./pages/ProductsPage";
+import { ProductDetailPage } from "./pages/ProductDetailPage";
+import { BundlesPage } from "./pages/BundlesPage";
+import { WarehousesPage } from "./pages/WarehousesPage";
+import { OpeningStockIndexPage, OpeningStockPage } from "./pages/OpeningStockPage";
+import { AdjustmentsPage, SkuStockPage, StockPage } from "./pages/StockPages";
+import { ReceiptPage, ReceiptsPage, SuppliersPage } from "./pages/PurchasingPages";
+import { OrderDetailPage, OrderFormPage, OrdersPage } from "./pages/OrderPages";
+import { ChannelsPage, CustomersPage, IssuesPage } from "./pages/CustomerChannelIssuePages";
 
 function RequireLogin({ children }: { children: ReactNode }) {
   const { me, loading } = useSession();
@@ -67,6 +76,26 @@ function Routed() {
         <Route path="members" element={<MembersPage />} />
         <Route path="roles" element={<RolesPage />} />
         <Route path="audit" element={<AuditLogPage />} />
+        <Route path="warehouses" element={<WarehousesPage />} />
+        <Route path="warehouses/:warehouseId/opening-stock" element={<OpeningStockPage />} />
+        <Route path="opening-stock" element={<OpeningStockIndexPage />} />
+        <Route path="channels" element={<ChannelsPage />} />
+        <Route path="products" element={<ProductsPage />} />
+        <Route path="products/:productId" element={<ProductDetailPage />} />
+        <Route path="categories" element={<CategoriesPage />} />
+        <Route path="bundles" element={<BundlesPage />} />
+        <Route path="suppliers" element={<SuppliersPage />} />
+        <Route path="stock" element={<StockPage />} />
+        <Route path="stock/:skuId" element={<SkuStockPage />} />
+        <Route path="adjustments" element={<AdjustmentsPage />} />
+        <Route path="purchase-receipts" element={<ReceiptsPage />} />
+        <Route path="purchase-receipts/:receiptId" element={<ReceiptPage />} />
+        <Route path="orders" element={<OrdersPage />} />
+        <Route path="orders/new" element={<OrderFormPage />} />
+        <Route path="orders/:orderId" element={<OrderDetailPage />} />
+        <Route path="orders/:orderId/edit" element={<OrderFormPage />} />
+        <Route path="customers" element={<CustomersPage />} />
+        <Route path="issues" element={<IssuesPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/app" replace />} />
     </Routes>

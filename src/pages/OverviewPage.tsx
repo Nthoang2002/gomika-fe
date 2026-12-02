@@ -1,75 +1,83 @@
-import { useEffect, useState } from "react";
-import { api, type ChannelAccount, type Warehouse } from "../api";
-import { errorMessage, useSession } from "../session";
+import { Link, useNavigate } from "react-router-dom";
+import { api } from "../api";
+import { useSession } from "../session";
+import type { OrderCounts, Page, ProductSummary, StockPage, WarehouseDetail } from "../types";
+import { Badge, BASE, num, PageHead, useLoad } from "../ui";
 
-const CHANNEL_LABELS: Record<string, string> = {
-  DIRECT: "Bán trực tiếp",
-  SHOPEE: "Shopee",
-  TIKTOK_SHOP: "TikTok Shop",
-  WEBSITE: "Website",
-  FACEBOOK_PAGE: "Page Facebook",
-  ZALO: "Zalo",
-  FILE_IMPORT: "Nhập file",
-};
-
-/** "Bắt đầu" screen of UC-01.2 plus the seeded warehouse and channel. */
+/** Screen 01 · Trang chủ: today's numbers and the setup steps that are still open. */
 export function OverviewPage() {
   const { business, can } = useSession();
-  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
-  const [channels, setChannels] = useState<ChannelAccount[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const counts = useLoad(() => (can("ORDER_VIEW") ? api.get<OrderCounts>(`${BASE}/orders/counts`) : Promise.resolve(null)), []);
+  const warehouses = useLoad(() => (can("STOCK_VIEW") ? api.get<WarehouseDetail[]>(`${BASE}/inventory/warehouses`) : Promise.resolve([] as WarehouseDetail[])), []);
+  const products = useLoad(() => (can("PRODUCT_VIEW") ? api.get<Page<ProductSummary>>(`${BASE}/products?size=1`) : Promise.resolve(null)), []);
+  const low = useLoad(() => (can("STOCK_VIEW") ? api.get<StockPage>(`${BASE}/inventory/stock?level=LOW&status=ACTIVE&size=1`) : Promise.resolve(null)), []);
+  const out = useLoad(() => (can("STOCK_VIEW") ? api.get<StockPage>(`${BASE}/inventory/stock?level=OUT_OF_STOCK&status=ACTIVE&size=1`) : Promise.resolve(null)), []);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        if (can("STOCK_VIEW")) setWarehouses(await api.get<Warehouse[]>("/api/current-business/warehouses"));
-        if (can("CHANNEL_VIEW")) setChannels(await api.get<ChannelAccount[]>("/api/current-business/channel-accounts"));
-      } catch (e) {
-        setError(errorMessage(e));
-      }
-    })();
-  }, [can]);
+  const byStatus = counts.data?.byStatus ?? {};
+  const hasProducts = (products.data?.totalItems ?? 0) > 0;
+  const openingDone = (warehouses.data ?? []).some((w) => w.openingLocked);
+  const hasOrders = Object.values(byStatus).some((n) => (n ?? 0) > 0);
+
+  const steps = [
+    { done: hasProducts, title: "Thêm sản phẩm và SKU", text: "Khai báo sản phẩm, biến thể, giá bán và giá vốn.", to: "/app/products" },
+    { done: openingDone, title: "Khai báo tồn đầu kỳ", text: "Đếm hàng trong kho tại một mốc rồi chốt để bắt đầu tính tồn.", to: "/app/opening-stock" },
+    { done: hasOrders, title: "Tạo đơn đầu tiên", text: "Đơn từ Facebook, Zalo hay bán trực tiếp; hàng được giữ ngay.", to: "/app/orders/new" },
+  ];
+
+  const stats = [
+    { label: "Đơn chờ xử lý", value: byStatus.PENDING, to: "/app/orders?status=PENDING", show: can("ORDER_VIEW") },
+    { label: "Đang giao", value: byStatus.SHIPPING, to: "/app/orders?status=SHIPPING", show: can("ORDER_VIEW") },
+    { label: "Đang hoàn", value: byStatus.RETURNING, to: "/app/orders?status=RETURNING", show: can("ORDER_VIEW") },
+    { label: "Việc cần xử lý", value: counts.data?.openIssues, to: "/app/issues", show: can("ORDER_VIEW"), alert: true },
+    { label: "SKU sắp hết", value: low.data?.totalItems, to: "/app/stock?level=LOW&status=ACTIVE", show: can("STOCK_VIEW") },
+    { label: "SKU hết hàng", value: out.data?.totalItems, to: "/app/stock?level=OUT_OF_STOCK&status=ACTIVE", show: can("STOCK_VIEW"), alert: true },
+  ].filter((s) => s.show);
 
   return (
     <div>
-      <h1>Bắt đầu với {business?.name}</h1>
-      {error && <div className="alert error">{error}</div>}
-      <section className="card">
-        <h2>3 bước gợi ý</h2>
-        <ol className="steps">
-          <li>
-            <strong>Kết nối kênh bán</strong> – Shopee, TikTok Shop, Website <span className="badge">Giai đoạn 4</span>
-          </li>
-          <li>
-            <strong>Ghép SKU</strong> <span className="badge">Giai đoạn 2</span>
-          </li>
-          <li>
-            <strong>Khai báo tồn đầu kỳ</strong> <span className="badge">Giai đoạn 2</span>
-          </li>
-        </ol>
-      </section>
-      <div className="two-col">
-        <section className="card">
-          <h2>Kho</h2>
-          {warehouses.map((w) => (
-            <div key={w.warehouseId} className="list-row">
-              <span>
-                {w.name} {w.isDefault && <span className="badge">Mặc định</span>}
-              </span>
-              <span className="muted small">{w.address ?? "Chưa có địa chỉ"}</span>
-            </div>
-          ))}
-        </section>
-        <section className="card">
-          <h2>Kênh bán</h2>
-          {channels.map((c) => (
-            <div key={c.channelAccountId} className="list-row">
-              <span>{c.name}</span>
-              <span className="muted small">{CHANNEL_LABELS[c.channelType] ?? c.channelType}</span>
-            </div>
-          ))}
-        </section>
+      <PageHead title={`Xin chào, ${business?.name}`} sub="Tổng quan hoạt động của shop">
+        {can("ORDER_MANUAL_MANAGE") && (
+          <button className="primary" onClick={() => navigate("/app/orders/new")}>
+            + Tạo đơn
+          </button>
+        )}
+      </PageHead>
+      <div className="stats">
+        {stats.map((s) => (
+          <Link key={s.label} to={s.to} className="stat" style={{ textDecoration: "none", color: "inherit" }}>
+            <div className="label">{s.label}</div>
+            <div className={`value ${s.alert && (s.value ?? 0) > 0 ? "red-text" : ""}`}>{num(s.value ?? 0)}</div>
+          </Link>
+        ))}
       </div>
+      {steps.some((s) => !s.done) && (
+        <section className="card">
+          <h2>Bắt đầu với Gomika</h2>
+          {steps.map((s, index) => (
+            <div key={s.title} className="list-row">
+              <div className="cell-main">
+                <span className="avatar sm round">{s.done ? "✓" : index + 1}</span>
+                <div>
+                  <div className="strong">{s.title}</div>
+                  <div className="muted small">{s.text}</div>
+                </div>
+              </div>
+              {s.done ? <Badge tone="green">Xong</Badge> : <Link to={s.to}>Bắt đầu →</Link>}
+            </div>
+          ))}
+          <div className="list-row">
+            <div className="cell-main">
+              <span className="avatar sm round">4</span>
+              <div>
+                <div className="strong">Kết nối Shopee, TikTok Shop</div>
+                <div className="muted small">Đồng bộ đơn và tồn kho tự động.</div>
+              </div>
+            </div>
+            <Badge tone="amber">Sắp có</Badge>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
