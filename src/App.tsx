@@ -29,6 +29,7 @@ import { ChannelConnectPage, ChannelDetailPage, ChannelsPage, SyncMonitorPage } 
 import { ChannelProductPullPage, ProductImportPage } from "./pages/ProductImportPages";
 import { ProductLinkPage } from "./pages/ProductLinkPage";
 import { CostsPage, PaymentsPage, ReportsPage, SettlementPage } from "./pages/FinancePages";
+import { WebsitePage } from "./pages/WebsitePage";
 
 function RequireLogin({ children }: { children: ReactNode }) {
   const { me, loading } = useSession();
@@ -118,6 +119,7 @@ function Routed() {
         <Route path="customers" element={<CustomersPage />} />
         <Route path="issues" element={<IssuesPage />} />
         <Route path="payments" element={<PaymentsPage />} />
+        <Route path="website" element={<WebsitePage />} />
         <Route path="settlements" element={<SettlementPage />} />
         <Route path="costs" element={<CostsPage />} />
         <Route path="reports" element={<ReportsPage />} />
