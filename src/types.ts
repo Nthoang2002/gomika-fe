@@ -426,3 +426,40 @@ export interface StockCount {
     countedAt: string;
   }[];
 }
+
+export interface BundlePart {
+  skuId: string;
+  skuCode: string;
+  name: string;
+  productName: string | null;
+  optionValues: string[];
+  quantity: number;
+  onHand: number;
+  reserved: number;
+  available: number;
+  coverage: number;
+  unitCost: number | null;
+}
+
+export interface BundleSummary {
+  skuId: string;
+  skuCode: string;
+  name: string;
+  status: CatalogStatus;
+  salePrice: number;
+  versionNo: number;
+  versionAt: string;
+  components: BundlePart[];
+  cost: number | null;
+  available: number;
+  limitingSkuCode: string | null;
+  channelMappings: number;
+  orderCount: number;
+}
+
+export interface BundleDetail {
+  summary: BundleSummary;
+  warehouses: { warehouseId: string; warehouseName: string; available: number; limitingSkuCode: string | null }[];
+  versions: { versionNo: number; createdAt: string; createdByName: string | null; components: string[]; orderLines: number }[];
+  orders: { orderId: string; code: string; status: OrderStatus; versionNo: number; quantity: number; lineTotal: number; createdAt: string }[];
+}

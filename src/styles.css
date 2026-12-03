@@ -659,3 +659,20 @@ table a:hover { text-decoration: underline; }
 .count-stats > div { display: flex; flex-direction: column; gap: 2px; }
 .count-stats strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 tr.unsaved td { background: #fffaf0; }
+
+/* SKU gói (screens 44-46) */
+.bundle-table td { vertical-align: top; }
+.bundle-part + .bundle-part { margin-top: 6px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; margin: 18px 0 8px; }
+.section-head h3 { margin: 0; }
+.modal-foot .modal-summary { margin-right: auto; align-self: center; color: var(--muted); font-size: 13px; }
+.modal-foot .modal-summary b { color: var(--text); }
+.bundle-rows { display: flex; flex-direction: column; gap: 8px; }
+.bundle-row { display: flex; align-items: center; gap: 8px; }
+.bundle-row .grow { flex: 1; min-width: 0; }
+.bundle-row .qty { width: 72px; text-align: right; }
+.bundle-row .stock-hint { width: 80px; color: var(--muted); font-size: 13px; }
+.bundle-row .picked { display: flex; gap: 8px; align-items: center; border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
+.bundle-row .picked .link { margin-left: auto; }
+.bundle-table td:nth-child(2), .bundle-table td:nth-child(5), .bundle-table td:nth-child(9), .bundle-table td:last-child { white-space: nowrap; }
+.bundle-table td:nth-child(3) { min-width: 180px; }
