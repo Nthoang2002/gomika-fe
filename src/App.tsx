@@ -15,6 +15,7 @@ import { AuditLogPage } from "./pages/AuditLogPage";
 import { ProductsPage, CategoriesPage } from "./pages/ProductsPage";
 import { ProductDetailPage } from "./pages/ProductDetailPage";
 import { BundleDetailPage, BundlesPage } from "./pages/BundlesPage";
+import { LandingPage } from "./pages/LandingPage";
 import { WarehousesPage } from "./pages/WarehousesPage";
 import { OpeningStockIndexPage, OpeningStockPage } from "./pages/OpeningStockPage";
 import { AdjustmentsPage, SkuStockPage, StockPage } from "./pages/StockPages";
@@ -44,6 +45,7 @@ function RequireBusiness({ children }: { children: ReactNode }) {
 function Routed() {
   return (
     <Routes>
+      <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
