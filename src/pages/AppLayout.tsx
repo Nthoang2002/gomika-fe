@@ -76,8 +76,8 @@ export function AppLayout() {
       icon: "share",
       label: "Kênh bán",
       children: [
-        { to: "/app/channels", label: "Kênh bán hàng", show: can("CHANNEL_VIEW") },
-        { label: "Theo dõi đồng bộ" },
+        { to: "/app/channels", label: "Kết nối kênh", show: can("CHANNEL_VIEW") },
+        { to: "/app/sync", label: "Theo dõi đồng bộ", show: can("CHANNEL_VIEW") },
       ],
     },
     {

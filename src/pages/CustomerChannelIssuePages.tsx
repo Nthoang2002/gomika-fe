@@ -56,90 +56,9 @@ export function CustomersPage() {
   );
 }
 
-const DECLARABLE: ChannelType[] = ["FACEBOOK_PAGE", "ZALO"];
+export const DECLARABLE: ChannelType[] = ["FACEBOOK_PAGE", "ZALO"];
 
-/** Screens 20–23 · Kênh bán: declared Facebook Page and Zalo channels; marketplaces wait for partner apps. */
-export function ChannelsPage() {
-  const { can } = useSession();
-  const canConfigure = can("CHANNEL_CONFIGURE");
-  const channels = useLoad(() => api.get<Channel[]>(`${BASE}/channel-accounts`), []);
-  const warehouses = useLoad(() => (can("STOCK_VIEW") ? api.get<WarehouseDetail[]>(`${BASE}/inventory/warehouses`) : Promise.resolve([] as WarehouseDetail[])), []);
-  const [editing, setEditing] = useState<Channel | "new" | null>(null);
-  const warehouseName = (id: string | null) => warehouses.data?.find((w) => w.warehouseId === id)?.name ?? "—";
-
-  return (
-    <div>
-      <PageHead title="Kênh bán" sub="Kênh mà đơn hàng đến từ đó. Đơn từ Facebook, Zalo và bán trực tiếp được tạo tay.">
-        {canConfigure && (
-          <button className="primary" onClick={() => setEditing("new")}>
-            + Khai báo kênh
-          </button>
-        )}
-      </PageHead>
-      {channels.error && <div className="alert error">{channels.error}</div>}
-      <div className="stats">
-        {(["SHOPEE", "TIKTOK_SHOP"] as ChannelType[]).map((type) => (
-          <div className="stat" key={type}>
-            <div className="row-between">
-              <strong>{CHANNEL_LABELS[type]}</strong>
-              <Badge tone="amber">Sắp có</Badge>
-            </div>
-            <div className="hint" style={{ marginTop: 6 }}>
-              Kết nối tự động đồng bộ đơn và tồn kho; đang chờ ứng dụng đối tác được duyệt.
-            </div>
-          </div>
-        ))}
-      </div>
-      <section className="card flush striped-list">
-        <table>
-          <thead>
-            <tr>
-              <th style={{ width: 48 }}>STT</th>
-              <th>Kênh</th>
-              <th>Loại</th>
-              <th>Kho mặc định</th>
-              <th>Trạng thái</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {(channels.data ?? []).map((c, index) => (
-              <tr key={c.channelAccountId} className={c.status !== "ACTIVE" ? "inactive" : ""}>
-                <td className="muted">{index + 1}</td>
-                <td className="strong">{c.name}</td>
-                <td>
-                  <Badge tone="blue">{CHANNEL_LABELS[c.channelType]}</Badge>
-                </td>
-                <td>{warehouseName(c.defaultWarehouseId)}</td>
-                <td>{c.status === "ACTIVE" ? <Badge tone="green">Đang dùng</Badge> : <Badge>Ngừng</Badge>}</td>
-                <td className="actions">
-                  {canConfigure && c.channelType !== "SHOPEE" && c.channelType !== "TIKTOK_SHOP" && (
-                    <button className="link" onClick={() => setEditing(c)}>
-                      Sửa
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-      {editing && (
-        <ChannelForm
-          channel={editing === "new" ? null : editing}
-          warehouses={(warehouses.data ?? []).filter((w) => w.status === "ACTIVE")}
-          onClose={() => setEditing(null)}
-          onSaved={async () => {
-            setEditing(null);
-            await channels.reload();
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-function ChannelForm({
+export function ChannelForm({
   channel,
   warehouses,
   onClose,
