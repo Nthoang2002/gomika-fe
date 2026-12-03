@@ -747,3 +747,20 @@ tr.unsaved td { background: #fffaf0; }
   .step-grid { grid-template-columns: 1fr; }
   .landing-nav nav { display: none; }
 }
+
+/* Kho hàng (screens 17-19) */
+.warn-box { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-row .pill { margin: 0; }
+th.ta-center, td.ta-center { text-align: center; }
+.switch-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.switch-label { font-size: 14px; font-weight: 600; color: var(--text); }
+button.switch { position: relative; width: 40px; height: 22px; padding: 0; border-radius: 999px; border: none; background: #cfd8d3; }
+button.switch i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+button.switch.on { background: var(--primary); }
+button.switch.on i { left: 21px; }
+button.switch:hover:not(:disabled) { border: none; }
+.warehouse-list td:nth-child(2) { white-space: nowrap; min-width: 140px; }
+
+.warehouse-list .chip-row { flex-wrap: nowrap; }
+.warehouse-list button.link.sub { display: block; margin-left: auto; padding: 0; font-size: 12px; font-weight: 500; }

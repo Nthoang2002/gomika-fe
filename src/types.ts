@@ -90,6 +90,7 @@ export interface PriceChange {
 export interface WarehouseDetail {
   warehouseId: string;
   name: string;
+  code: string;
   isDefault: boolean;
   address: string | null;
   phone: string | null;
@@ -97,6 +98,9 @@ export interface WarehouseDetail {
   openingLocked: boolean;
   openingCountedAt: string | null;
   openingLockedAt: string | null;
+  allowOrders: boolean;
+  available: number;
+  channels: ChannelType[];
 }
 
 export interface OpeningDeclaration {
