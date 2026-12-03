@@ -846,3 +846,5 @@ button.switch:hover:not(:disabled) { border: none; }
 .link-facts strong { display: block; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .link-facts { grid-template-columns: 1fr; } }
 .link-picker { min-height: 260px; }
+.report-tabs { margin-bottom: 16px; overflow-x: auto; }
+@media (max-width: 600px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .stat { padding: 14px; min-height: 0; } .stat .value { font-size: 19px; overflow-wrap: anywhere; } }

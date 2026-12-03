@@ -18,7 +18,7 @@ const closed = (order: OrderSummary) => order.status === "DELIVERED" || order.st
 const returning = (order: OrderSummary) => order.status === "RETURNING" || order.status === "RETURNED";
 const sum = (orders: OrderSummary[]) => orders.reduce((total, order) => total + order.total, 0);
 
-export function OverviewPage() {
+export function OverviewPage({ title = "Tổng quan", tabs }: { title?: string; tabs?: ReactNode } = {}) {
   const { business, can } = useSession();
   const timezone = business?.timezone ?? "Asia/Ho_Chi_Minh";
   const [period, setPeriod] = useState(7);
@@ -109,7 +109,7 @@ export function OverviewPage() {
 
   return (
     <div className="overview">
-      <PageHead title="Tổng quan">
+      <PageHead title={title}>
         {canSeeOrders && (
           <button disabled={!orders?.length} onClick={() => downloadCsv("tong-quan.csv", [
             ["Ngày", "Doanh thu đơn chốt"],
@@ -117,6 +117,7 @@ export function OverviewPage() {
           ])}>Xuất Excel</button>
         )}
       </PageHead>
+      {tabs}
       <div className="overview-filters">
         {canSeeOrders && (
           <>

@@ -28,6 +28,7 @@ import { CustomersPage, IssuesPage } from "./pages/CustomerChannelIssuePages";
 import { ChannelConnectPage, ChannelDetailPage, ChannelsPage, SyncMonitorPage } from "./pages/ChannelPages";
 import { ChannelProductPullPage, ProductImportPage } from "./pages/ProductImportPages";
 import { ProductLinkPage } from "./pages/ProductLinkPage";
+import { CostsPage, PaymentsPage, ReportsPage, SettlementPage } from "./pages/FinancePages";
 
 function RequireLogin({ children }: { children: ReactNode }) {
   const { me, loading } = useSession();
@@ -116,6 +117,10 @@ function Routed() {
         <Route path="orders/:orderId/edit" element={<OrderFormPage />} />
         <Route path="customers" element={<CustomersPage />} />
         <Route path="issues" element={<IssuesPage />} />
+        <Route path="payments" element={<PaymentsPage />} />
+        <Route path="settlements" element={<SettlementPage />} />
+        <Route path="costs" element={<CostsPage />} />
+        <Route path="reports" element={<ReportsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/app" replace />} />
     </Routes>

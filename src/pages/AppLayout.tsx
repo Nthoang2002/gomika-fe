@@ -119,7 +119,12 @@ export function AppLayout() {
       key: "money",
       icon: "wallet",
       label: "Tiền & báo cáo",
-      children: [{ label: "Doanh thu" }, { label: "Lợi nhuận" }, { label: "Đối soát COD" }],
+      children: [
+        { to: "/app/payments", label: "Thanh toán khách", show: can("ORDER_VIEW") },
+        { to: "/app/settlements", label: "Quyết toán & đối soát", show: can("COST_VIEW") },
+        { to: "/app/costs", label: "Chi phí & quảng cáo", show: can("COST_VIEW") },
+        { to: "/app/reports", label: "Báo cáo", show: can("ORDER_VIEW") },
+      ],
     },
   ];
 
