@@ -647,3 +647,8 @@ table a:hover { text-decoration: underline; }
 .receive-line .full { grid-column: 1 / -1; }
 @media (max-width: 1100px) { .receipt-form-grid { grid-template-columns: 1fr; } .receipt-summary { position: static; } }
 @media (max-width: 640px) { .receive-line { grid-template-columns: 1fr; } .stepper { flex-direction: column; align-items: flex-start; } .stepper .step-line { display: none; } }
+.receipt-summary label.inline-field { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 10px; font-weight: 400; }
+.receipt-summary label.inline-field input { width: 120px; text-align: right; margin: 0; }
+.receipt-form-grid td input.qty { width: 64px; }
+.receipt-form-grid td input.money { width: 104px; }
+.receipt-form-grid .card.flush { overflow-x: auto; }
