@@ -11,6 +11,7 @@ import type {
   Page,
   PaymentMethod,
   PaymentStatus,
+  PaymentChannel,
   ReceiptStatus,
   Sku,
   StockLevel,
@@ -88,6 +89,14 @@ export const PAYMENT_STATUS: Record<PaymentStatus, string> = {
   UNPAID: "Chưa thanh toán",
   DEPOSIT_RECEIVED: "Đã nhận cọc",
   PAID: "Đã thanh toán",
+  REFUNDED: "Đã hoàn tiền",
+};
+
+export const PAYMENT_CHANNEL: Record<PaymentChannel, string> = {
+  BANK_TRANSFER: "Chuyển khoản",
+  CASH: "Tiền mặt",
+  COD: "Thu hộ COD",
+  OTHER: "Khác",
 };
 
 export const CARRIERS: Record<Carrier, string> = {
@@ -128,6 +137,7 @@ export const ISSUE_TYPES: Record<IssueType, string> = {
   THIEU_GIA_VON: "Thiếu giá vốn",
   HOAN_THIEU_HANG: "Hoàn thiếu hàng",
   HANG_HOAN_QUA_HAN: "Hàng hoàn quá hạn",
+  CAN_HOAN_TIEN: "Cần hoàn tiền",
 };
 
 export const MOVEMENT_TYPES: Record<string, string> = {

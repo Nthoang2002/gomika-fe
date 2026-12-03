@@ -22,6 +22,7 @@ import {
   useLoad,
 } from "../ui";
 import { OverviewPage } from "./OverviewPage";
+import { PaymentModal } from "./PaymentModal";
 
 /** Screens 69–75 · Tiền & báo cáo. */
 const MARKETPLACE: ChannelType[] = ["SHOPEE", "TIKTOK_SHOP"];
@@ -35,21 +36,14 @@ export function PaymentsPage() {
   const [search, setSearch] = useState("");
   const list = useLoad(() => api.get<Page<OrderSummary>>(`${BASE}/orders${query({ q: search, size: 100 })}`), [search]);
   const [marking, setMarking] = useState<OrderSummary | null>(null);
-  const { message, busy, run } = useAction();
+  const { message, setMessage } = useAction();
 
   const orders = (list.data?.items ?? []).filter((o) => o.status !== "CANCELLED");
   const own = orders.filter((o) => !platformCollects(o));
-  const owed = own.filter((o) => o.paymentStatus !== "PAID").reduce((t, o) => t + o.total, 0);
-  const paid = own.filter((o) => o.paymentStatus === "PAID").reduce((t, o) => t + o.total, 0);
+  const owed = own.reduce((t, o) => t + Math.max(0, o.total - o.paidAmount), 0);
+  const paid = own.reduce((t, o) => t + o.paidAmount, 0);
   const waiting = own.filter((o) => o.paymentStatus !== "PAID" && o.paymentMethod === "BANK_TRANSFER").length;
 
-  async function markPaid(order: OrderSummary) {
-    const ok = await run(() => api.post(`${BASE}/orders/${order.orderId}/payment`, { paymentStatus: "PAID" }), `Đã ghi nhận ${order.code} đã thu tiền.`);
-    if (ok) {
-      setMarking(null);
-      await list.reload();
-    }
-  }
 
   return (
     <div>
@@ -109,14 +103,16 @@ export function PaymentsPage() {
                     ) : o.paymentStatus === "PAID" ? (
                       <Badge tone="green">Đã thu</Badge>
                     ) : o.paymentStatus === "DEPOSIT_RECEIVED" ? (
-                      <Badge tone="teal">Đã nhận cọc</Badge>
+                      <Badge tone="teal">Đã thu {money(o.paidAmount)}</Badge>
+                    ) : o.paymentStatus === "REFUNDED" ? (
+                      <Badge tone="amber">Đã hoàn tiền</Badge>
                     ) : (
                       <Badge tone="amber">{o.paymentMethod === "COD" ? "Chưa thu (COD)" : "Chưa thu"}</Badge>
                     )}
                   </td>
                   <td className="muted">{platformCollects(o) ? <Link to="/app/settlements">Xem quyết toán</Link> : "—"}</td>
                   <td className="actions">
-                    {canMark && !platformCollects(o) && o.paymentStatus !== "PAID" && (
+                    {canMark && !platformCollects(o) && o.total > o.paidAmount && o.status !== "RETURNED" && (
                       <button className="link" onClick={() => setMarking(o)}>
                         Xác nhận đã thu
                       </button>
@@ -129,45 +125,19 @@ export function PaymentsPage() {
         )}
         {list.data && <div className="table-foot">{orders.length} đơn gần nhất</div>}
       </section>
-      {marking && <ConfirmPaidModal order={marking} busy={busy} onClose={() => setMarking(null)} onConfirm={() => void markPaid(marking)} />}
+      {marking && (
+        <PaymentModal
+          order={marking}
+          kind="PAYMENT"
+          onClose={() => setMarking(null)}
+          onSaved={(_, text) => {
+            setMarking(null);
+            setMessage({ kind: "info", text });
+            void list.reload();
+          }}
+        />
+      )}
     </div>
-  );
-}
-
-/** Screen 70 · Xác nhận đã nhận tiền. */
-function ConfirmPaidModal({ order, busy, onClose, onConfirm }: { order: OrderSummary; busy: boolean; onClose: () => void; onConfirm: () => void }) {
-  const [reference, setReference] = useState("");
-  const transfer = order.paymentMethod === "BANK_TRANSFER";
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    onConfirm();
-  }
-  return (
-    <Modal
-      title={`Xác nhận đã nhận tiền · ${order.code}`}
-      onClose={onClose}
-      footer={
-        <>
-          <button onClick={onClose}>Hủy</button>
-          <button className="primary" form="paid-form" disabled={busy}>
-            Đánh dấu Đã thu
-          </button>
-        </>
-      }
-    >
-      <form id="paid-form" onSubmit={submit}>
-        <p className="muted">
-          Chỉ xác nhận khi đã thấy {money(order.total)} về tài khoản của shop{order.paymentMethod === "COD" ? " (đơn vị vận chuyển đã trả COD)" : ""}.
-        </p>
-        {transfer && (
-          <label>
-            Mã giao dịch ngân hàng
-            <input value={reference} placeholder="VCB …" onChange={(e) => setReference(e.target.value)} />
-            <span className="hint">Lưu mã giao dịch làm bằng chứng: tính năng đang phát triển, hiện chỉ ghi nhận trạng thái Đã thu.</span>
-          </label>
-        )}
-      </form>
-    </Modal>
   );
 }
 

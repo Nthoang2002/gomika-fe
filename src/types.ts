@@ -277,7 +277,22 @@ export interface Channel {
 
 export type OrderStatus = "PENDING" | "SHIPPING" | "DELIVERED" | "COMPLETED" | "CANCELLED" | "RETURNING" | "RETURNED";
 export type PaymentMethod = "COD" | "BANK_TRANSFER" | "DEPOSIT";
-export type PaymentStatus = "UNPAID" | "DEPOSIT_RECEIVED" | "PAID";
+export type PaymentStatus = "UNPAID" | "DEPOSIT_RECEIVED" | "PAID" | "REFUNDED";
+export type PaymentKind = "PAYMENT" | "REFUND";
+export type PaymentChannel = "BANK_TRANSFER" | "CASH" | "COD" | "OTHER";
+
+export interface PaymentRecord {
+  paymentId: string;
+  kind: PaymentKind;
+  method: PaymentChannel;
+  amount: number;
+  reference: string | null;
+  note: string | null;
+  receivedAt: string;
+  recordedBy: string | null;
+  recordedByName: string | null;
+  recordedAt: string;
+}
 export type Carrier = "SPX" | "GHN" | "GHTK" | "JT" | "VIETTEL_POST" | "AHAMOVE" | "SELF_DELIVERY" | "OTHER";
 
 export interface CustomerFields {
@@ -326,6 +341,7 @@ export interface Order {
   total: number;
   prepaid: number;
   codAmount: number;
+  paidAmount: number;
   totalCost: number | null;
   grossProfit: number | null;
   note: string | null;
@@ -344,6 +360,7 @@ export interface Order {
   lines: OrderLine[];
   history: { fromStatus: OrderStatus | null; toStatus: OrderStatus; note: string | null; changedAt: string; changedByName: string | null }[];
   nextStatuses: OrderStatus[];
+  payments: PaymentRecord[];
 }
 
 export interface OrderSummary {
@@ -365,6 +382,7 @@ export interface OrderSummary {
   orderedAt: string;
   firstItemSkuCode: string | null;
   openIssueType: string | null;
+  paidAmount: number;
 }
 
 export interface OrderCounts {
@@ -378,7 +396,7 @@ export interface Customer extends CustomerFields {
   lastOrderAt: string | null;
 }
 
-export type IssueType = "THIEU_HANG" | "THIEU_GIA_VON" | "HOAN_THIEU_HANG" | "HANG_HOAN_QUA_HAN";
+export type IssueType = "THIEU_HANG" | "THIEU_GIA_VON" | "HOAN_THIEU_HANG" | "HANG_HOAN_QUA_HAN" | "CAN_HOAN_TIEN";
 
 export interface Issue {
   issueId: string;

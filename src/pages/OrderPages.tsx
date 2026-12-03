@@ -22,6 +22,7 @@ import type {
   Sku,
   SkuStock,
   WarehouseDetail,
+  PaymentKind,
 } from "../types";
 import {
   Alert,
@@ -56,11 +57,12 @@ import {
   useAction,
   useLoad,
 } from "../ui";
+import { PaymentHistory, PaymentModal } from "./PaymentModal";
 
 const TABS: (OrderStatus | "")[] = ["", "PENDING", "SHIPPING", "DELIVERED", "COMPLETED", "RETURNING", "RETURNED", "CANCELLED"];
 
 function PaymentBadge({ status }: { status: PaymentStatus }) {
-  return <Badge tone={status === "PAID" ? "green" : status === "DEPOSIT_RECEIVED" ? "teal" : "gray"}>{PAYMENT_STATUS[status]}</Badge>;
+  return <Badge tone={status === "PAID" ? "green" : status === "DEPOSIT_RECEIVED" ? "teal" : status === "REFUNDED" ? "amber" : "gray"}>{PAYMENT_STATUS[status]}</Badge>;
 }
 
 /** UC-04.1 Danh sách đơn: stat cards, status chips, filters and the order table of the design. */
@@ -691,9 +693,10 @@ export function OrderDetailPage() {
   const navigate = useNavigate();
   const { can } = useSession();
   const order = useLoad(() => api.get<Order>(`${BASE}/orders/${orderId}`), [orderId]);
-  const { message, busy, run } = useAction();
+  const { message, setMessage, busy, run } = useAction();
   const [dialog, setDialog] = useState<"ship" | "tracking" | "cancel" | "returning" | "receive" | null>(null);
   const [tab, setTab] = useState<"lines" | "history">("lines");
+  const [paying, setPaying] = useState<PaymentKind | null>(null);
   const o = order.data;
   if (order.error) return <div className="alert error">{order.error}</div>;
   if (!o) return <div className="muted">Đang tải…</div>;
@@ -835,24 +838,28 @@ export function OrderDetailPage() {
           <div className="info-row">
             <span>Trạng thái thu</span>
             <span>
-              {manage && o.status !== "CANCELLED" ? (
-                <select
-                  value={o.paymentStatus}
-                  disabled={busy}
-                  style={{ width: "auto", padding: "2px 6px" }}
-                  onChange={(e) => void act(() => api.post<Order>(`${BASE}/orders/${o.orderId}/payment`, { paymentStatus: e.target.value }), "Đã cập nhật thanh toán.")}
-                >
-                  {Object.entries(PAYMENT_STATUS).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                PAYMENT_STATUS[o.paymentStatus]
-              )}
+              <PaymentBadge status={o.paymentStatus} />
             </span>
           </div>
+          <div className="info-row">
+            <span>Đã thu</span>
+            <span>{money(o.paidAmount)}</span>
+          </div>
+          {o.total > o.paidAmount && o.status !== "CANCELLED" && (
+            <div className="info-row">
+              <span>Còn phải thu</span>
+              <span>{money(o.total - o.paidAmount)}</span>
+            </div>
+          )}
+          <PaymentHistory payments={o.payments ?? []} />
+          {manage && (
+            <div className="row" style={{ marginTop: 8, flexWrap: "wrap", gap: 8 }}>
+              {o.total > o.paidAmount && o.status !== "CANCELLED" && o.status !== "RETURNED" && (
+                <button onClick={() => setPaying("PAYMENT")}>Ghi nhận đã thu</button>
+              )}
+              {o.paidAmount > 0 && <button onClick={() => setPaying("REFUND")}>Ghi hoàn tiền</button>}
+            </div>
+          )}
           <div className="money-box">
             <span>Đã trả trước</span>
             <span>{money(o.prepaid)}</span>
@@ -1001,6 +1008,18 @@ export function OrderDetailPage() {
           </ul>
         </section>
       )}
+      {paying && (
+        <PaymentModal
+          order={o}
+          kind={paying}
+          onClose={() => setPaying(null)}
+          onSaved={(saved, text) => {
+            order.setData(saved);
+            setPaying(null);
+            setMessage({ kind: "info", text });
+          }}
+        />
+      )}
       {dialog === "ship" && <ShipModal order={o} busy={busy} onClose={() => setDialog(null)} onSubmit={(body) => act(() => api.post<Order>(`${BASE}/orders/${o.orderId}/ship`, body), "Đã bàn giao cho đơn vị vận chuyển.")} />}
       {dialog === "tracking" && (
         <ShipModal order={o} busy={busy} trackingOnly onClose={() => setDialog(null)} onSubmit={(body) => act(() => api.put<Order>(`${BASE}/orders/${o.orderId}/tracking`, body), "Đã cập nhật vận đơn.")} />
@@ -1008,7 +1027,11 @@ export function OrderDetailPage() {
       {dialog === "cancel" && (
         <ReasonModal
           title={`Hủy đơn ${o.code}?`}
-          text="Hàng đang giữ cho đơn được nhả lại kho."
+          text={
+            o.paidAmount > 0
+              ? `Hàng đang giữ cho đơn được nhả lại kho. Shop đã thu ${money(o.paidAmount)} của khách: sau khi hủy cần hoàn tiền và ghi "Ghi hoàn tiền".`
+              : "Hàng đang giữ cho đơn được nhả lại kho."
+          }
           action="Hủy đơn"
           required
           busy={busy}
