@@ -88,7 +88,7 @@ export function AppLayout() {
         { to: "/app/products", label: "Sản phẩm", show: can("PRODUCT_VIEW") },
         { to: "/app/categories", label: "Danh mục", show: can("PRODUCT_VIEW") },
         { to: "/app/suppliers", label: "Nhà cung cấp", show: can("STOCK_VIEW") },
-        { label: "Liên kết sản phẩm" },
+        { to: "/app/product-links", label: "Liên kết sản phẩm", show: can("PRODUCT_VIEW") },
         { to: "/app/bundles", label: "SKU gói", show: can("PRODUCT_VIEW") },
       ],
     },
