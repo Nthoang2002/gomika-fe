@@ -110,6 +110,7 @@ export function AppLayout() {
       children: [
         { to: "/app/stock", label: "Tồn kho", show: can("STOCK_VIEW") },
         { to: "/app/purchase-receipts", label: "Nhập hàng", show: can("STOCK_VIEW") },
+        { to: "/app/stock-counts", label: "Kiểm kê", show: can("STOCK_VIEW") },
         { to: "/app/adjustments", label: "Điều chỉnh tồn", show: can("STOCK_VIEW") },
         { to: "/app/opening-stock", label: "Tồn đầu kỳ", show: can("STOCK_VIEW") },
       ],

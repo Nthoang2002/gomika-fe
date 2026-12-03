@@ -652,3 +652,10 @@ table a:hover { text-decoration: underline; }
 .receipt-form-grid td input.qty { width: 64px; }
 .receipt-form-grid td input.money { width: 104px; }
 .receipt-form-grid .card.flush { overflow-x: auto; }
+
+/* Kiểm kê (screens 66–68) */
+.count-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.count-stats { display: flex; gap: 28px; }
+.count-stats > div { display: flex; flex-direction: column; gap: 2px; }
+.count-stats strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+tr.unsaved td { background: #fffaf0; }

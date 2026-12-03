@@ -391,3 +391,38 @@ export interface Issue {
   closedAt: string | null;
   resolutionNote: string | null;
 }
+
+export type StockCountStatus = "COUNTING" | "COMPLETED" | "CANCELLED";
+
+export interface StockCountSummary {
+  countId: string;
+  code: string;
+  warehouseId: string;
+  warehouseName: string;
+  status: StockCountStatus;
+  note: string | null;
+  countedSkus: number;
+  diffSkus: number;
+  diffUnits: number;
+  createdByName: string | null;
+  createdAt: string;
+  closedAt: string | null;
+}
+
+export interface StockCount {
+  summary: StockCountSummary;
+  lines: {
+    skuId: string;
+    skuCode: string;
+    name: string;
+    productName: string | null;
+    optionValues: string[];
+    imageUrl: string | null;
+    systemQty: number;
+    countedQty: number;
+    difference: number;
+    note: string | null;
+    adjustmentCode: string | null;
+    countedAt: string;
+  }[];
+}
