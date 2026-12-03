@@ -38,7 +38,7 @@ export function BundlesPage() {
       </PageHead>
       <Alert message={message} />
       {list.error && <div className="alert error">{list.error}</div>}
-      <section className="card flush">
+      <section className="card flush striped-list">
         <form
           className="toolbar"
           onSubmit={(e) => {

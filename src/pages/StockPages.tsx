@@ -113,7 +113,7 @@ export function StockPage() {
           {costView && <StatCard label="Giá trị tồn" value={money(totals.stockValue)} />}
         </div>
       )}
-      <section className="card flush">
+      <section className="card flush stock-list striped-list">
         <form
           className="toolbar"
           onSubmit={(e) => {

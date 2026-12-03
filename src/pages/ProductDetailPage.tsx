@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { api, ApiError } from "../api";
 import { errorMessage, useSession } from "../session";
 import type { CatalogStatus, Cost, PriceChange, Product, Sku } from "../types";
 import { Alert, Badge, BASE, blank, date, dateTime, Modal, money, PageHead, StatusPill, useAction, useLoad } from "../ui";
 import { ProductForm } from "./ProductForm";
+import emptyImage from "../assets/figma/product-image-empty.svg";
 
 const COST_SOURCE: Record<Cost["source"], string> = {
   MANUAL: "Nhập tay",
@@ -36,21 +37,18 @@ export function ProductDetailPage() {
   }
 
   return (
-    <div>
-      <Link className="back" to="/app/products">
-        ← Sản phẩm
-      </Link>
+    <div className="product-detail">
       <PageHead
         title={p.name}
         sub={
           <>
-            <span className="mono">{p.code}</span> · {p.category ?? "Chưa có danh mục"} · {p.variants.length} biến thể · <StatusPill status={p.status} />
+            <span>{p.code}</span> <StatusPill status={p.status} />
           </>
         }
       >
+        <button onClick={() => navigate("/app/products")}>← Quay lại</button>
         {canManage && (
           <>
-            <button onClick={() => setEditing(true)}>Sửa sản phẩm</button>
             {p.status === "ACTIVE" ? (
               <button className="danger" onClick={() => setStatusTarget({ sku: null, status: "INACTIVE" })}>
                 Ngừng bán
@@ -60,105 +58,107 @@ export function ProductDetailPage() {
                 Bán lại
               </button>
             )}
+            <button className="primary" onClick={() => setEditing(true)}>Chỉnh sửa</button>
           </>
         )}
       </PageHead>
       <Alert message={message} />
-      <div className="split">
-        <section className="card flush">
-          <div className="card-head" style={{ padding: "16px 16px 0" }}>
-            <h2>Biến thể</h2>
+      <div className="product-detail-summary">
+        <section className="card product-gallery" aria-label="Ảnh sản phẩm">
+          <div className="product-gallery-rail" aria-hidden="true">
+            {[0, 1, 2].map((slot) => <span key={slot}>{slot === 0 && p.imageUrl && <img src={p.imageUrl} alt="" />}</span>)}
           </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Mã SKU</th>
-                <th>Mẫu mã</th>
-                <th>Mã vạch</th>
-                <th className="num">Giá bán</th>
-                {can("COST_VIEW") && <th className="num">Giá vốn</th>}
-                <th>Trạng thái</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {p.variants.map((sku) => (
-                <tr key={sku.skuId} className={sku.status === "INACTIVE" ? "inactive" : ""}>
-                  <td className="mono">
-                    {sku.skuCode}
-                    {sku.codeLocked && (
-                      <span className="muted" title="Đã khóa mã vì có phát sinh tồn kho">
-                        {" "}
-                        🔒
-                      </span>
-                    )}
-                  </td>
-                  <td>{sku.optionValues?.length ? sku.optionValues.join(" / ") : <span className="muted">Mặc định</span>}</td>
-                  <td>{sku.barcode ?? <span className="muted">—</span>}</td>
-                  <td className="num">{money(sku.salePrice)}</td>
-                  {can("COST_VIEW") && (
-                    <td className="num">{sku.currentCost === null ? <Badge tone="amber">Chưa có</Badge> : money(sku.currentCost)}</td>
-                  )}
-                  <td>
-                    <StatusPill status={sku.status} />
-                  </td>
-                  <td className="actions">
-                    {can("STOCK_VIEW") && (
-                      <button className="link" onClick={() => navigate(`/app/stock/${sku.skuId}`)}>
-                        Tồn kho
-                      </button>
-                    )}
-                    {(can("COST_VIEW") || can("COST_UPDATE")) && (
-                      <button className="link" onClick={() => setCostSku(sku)}>
-                        Giá vốn
-                      </button>
-                    )}
-                    {canManage && (
-                      <>
-                        <button className="link" onClick={() => setEditSku(sku)}>
-                          Sửa
-                        </button>
-                        <button
-                          className={`link ${sku.status === "ACTIVE" ? "danger" : ""}`}
-                          onClick={() => setStatusTarget({ sku, status: sku.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" })}
-                        >
-                          {sku.status === "ACTIVE" ? "Ngừng" : "Bán lại"}
-                        </button>
-                        {!sku.codeLocked && p.variants.length > 1 && (
-                          <button className="link danger" onClick={() => void remove(sku)}>
-                            Xóa
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="product-gallery-preview">
+            {p.imageUrl ? <img src={p.imageUrl} alt={p.name} /> : <><img src={emptyImage} alt="" /><span>Chưa có ảnh sản phẩm</span></>}
+          </div>
         </section>
-        <section className="card">
-          <h2>Thông tin</h2>
-          {p.imageUrl && <img src={p.imageUrl} alt="" style={{ width: "100%", borderRadius: 10, marginBottom: 12 }} />}
+        <section className="card product-info">
+          <h2>Thông tin sản phẩm</h2>
           <dl className="kv">
-            <dt>Mã sản phẩm</dt>
-            <dd className="mono">{p.code}</dd>
-            <dt>Danh mục</dt>
-            <dd>{p.category ?? "—"}</dd>
-            <dt>Thương hiệu</dt>
-            <dd>{p.brand ?? "—"}</dd>
-            <dt>Đơn vị tính</dt>
-            <dd>{p.unit ?? "—"}</dd>
-            <dt>Thuộc tính</dt>
-            <dd>{p.optionNames?.length ? p.optionNames.join(", ") : "—"}</dd>
-            <dt>Tạo lúc</dt>
-            <dd>{dateTime(p.createdAt)}</dd>
-            <dt>Cập nhật</dt>
-            <dd>{dateTime(p.updatedAt)}</dd>
+            <dt>Mã sản phẩm</dt><dd>{p.code}</dd>
+            <dt>Danh mục</dt><dd>{p.category ?? "—"}</dd>
+            <dt>Thương hiệu</dt><dd>{p.brand ?? "—"}</dd>
+            <dt>Đơn vị tính</dt><dd>{p.unit ?? "—"}</dd>
+            <dt>Mô tả</dt><dd className="product-description">{p.description || "—"}</dd>
+            <dt>Số mẫu mã</dt><dd>{p.variants.length} SKU</dd>
+            <dt>Thuộc tính</dt><dd>{p.optionNames?.length ? p.optionNames.join(", ") : "—"}</dd>
+            <dt>Ngày tạo</dt><dd>{dateTime(p.createdAt)}</dd>
+            <dt>Cập nhật</dt><dd>{dateTime(p.updatedAt)}</dd>
           </dl>
-          {p.description && <p className="small" style={{ whiteSpace: "pre-wrap" }}>{p.description}</p>}
         </section>
       </div>
+      <div className="product-variant-label">SKU / Mẫu mã <Badge>{p.variants.length}</Badge></div>
+      <section className="card flush striped-list product-variants">
+        <table>
+          <thead>
+            <tr>
+              <th className="stt">STT</th>
+              <th>Mẫu mã</th>
+              <th>SKU nội bộ</th>
+              <th className="num">Giá bán</th>
+              {can("COST_VIEW") && <th className="num">Giá vốn</th>}
+              <th>Trạng thái</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {p.variants.map((sku, index) => (
+              <tr key={sku.skuId} className={sku.status === "INACTIVE" ? "inactive" : ""}>
+                <td className="stt">{index + 1}</td>
+                <td className="strong">{sku.optionValues?.length ? sku.optionValues.join(" / ") : "Mặc định"}</td>
+                <td>
+                  {sku.skuCode}
+                  {sku.codeLocked && (
+                    <span className="muted" title="Đã khóa mã vì có phát sinh tồn kho">
+                      {" "}
+                      🔒
+                    </span>
+                  )}
+                  {sku.barcode && <div className="muted small">{sku.barcode}</div>}
+                </td>
+                <td className="num">{money(sku.salePrice)}</td>
+                {can("COST_VIEW") && (
+                  <td className="num">{sku.currentCost === null ? <Badge tone="amber">Chưa có</Badge> : money(sku.currentCost)}</td>
+                )}
+                <td>
+                  <StatusPill status={sku.status} />
+                </td>
+                <td className="actions">
+                  {can("STOCK_VIEW") && (
+                    <button className="link" onClick={() => navigate(`/app/stock/${sku.skuId}`)}>
+                      Tồn kho
+                    </button>
+                  )}
+                  {(can("COST_VIEW") || can("COST_UPDATE")) && (
+                    <button className="link" onClick={() => setCostSku(sku)}>
+                      Giá vốn
+                    </button>
+                  )}
+                  {canManage && (
+                    <>
+                      <button className="link" onClick={() => setEditSku(sku)}>
+                        Sửa
+                      </button>
+                      <button
+                        className={`link ${sku.status === "ACTIVE" ? "danger" : ""}`}
+                        onClick={() => setStatusTarget({ sku, status: sku.status === "ACTIVE" ? "INACTIVE" : "ACTIVE" })}
+                      >
+                        {sku.status === "ACTIVE" ? "Ngừng" : "Bán lại"}
+                      </button>
+                      {!sku.codeLocked && p.variants.length > 1 && (
+                        <button className="link danger" onClick={() => void remove(sku)}>
+                          Xóa
+                        </button>
+                      )}
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="table-foot">{p.variants.length} SKU</div>
+      </section>
 
       {editing && (
         <ProductForm

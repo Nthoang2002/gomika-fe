@@ -18,7 +18,8 @@ import { BundlesPage } from "./pages/BundlesPage";
 import { WarehousesPage } from "./pages/WarehousesPage";
 import { OpeningStockIndexPage, OpeningStockPage } from "./pages/OpeningStockPage";
 import { AdjustmentsPage, SkuStockPage, StockPage } from "./pages/StockPages";
-import { ReceiptPage, ReceiptsPage, SuppliersPage } from "./pages/PurchasingPages";
+import { SuppliersPage } from "./pages/PurchasingPages";
+import { ReceiptFormPage, ReceiptPage, ReceiptsPage } from "./pages/ReceiptPages";
 import { OrderDetailPage, OrderFormPage, OrdersPage } from "./pages/OrderPages";
 import { ChannelsPage, CustomersPage, IssuesPage } from "./pages/CustomerChannelIssuePages";
 
@@ -90,6 +91,7 @@ function Routed() {
         <Route path="adjustments" element={<AdjustmentsPage />} />
         <Route path="purchase-receipts" element={<ReceiptsPage />} />
         <Route path="purchase-receipts/:receiptId" element={<ReceiptPage />} />
+        <Route path="purchase-receipts/:receiptId/edit" element={<ReceiptFormPage />} />
         <Route path="orders" element={<OrdersPage />} />
         <Route path="orders/new" element={<OrderFormPage />} />
         <Route path="orders/:orderId" element={<OrderDetailPage />} />

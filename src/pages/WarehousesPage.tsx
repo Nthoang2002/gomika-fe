@@ -36,7 +36,7 @@ export function WarehousesPage() {
       </PageHead>
       <Alert message={message} />
       {list.error && <div className="alert error">{list.error}</div>}
-      <section className="card flush">
+      <section className="card flush warehouse-list">
         {list.data?.length === 0 ? (
           <Empty>Chưa có kho.</Empty>
         ) : (

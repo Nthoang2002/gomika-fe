@@ -15,7 +15,7 @@ export function CustomersPage() {
     <div>
       <PageHead title="Khách hàng" sub="Khách được lưu theo số điện thoại khi tạo đơn tay." />
       {list.error && <div className="alert error">{list.error}</div>}
-      <section className="card flush">
+      <section className="card flush striped-list">
         <form
           className="toolbar"
           onSubmit={(e) => {
@@ -90,7 +90,7 @@ export function ChannelsPage() {
           </div>
         ))}
       </div>
-      <section className="card flush">
+      <section className="card flush striped-list">
         <table>
           <thead>
             <tr>
@@ -264,7 +264,7 @@ export function IssuesPage() {
           </button>
         ))}
       </div>
-      <section className="card flush">
+      <section className="card flush striped-list">
         {list.data?.items.length === 0 ? (
           <Empty>{status === "OPEN" ? "Không có việc cần xử lý. 🎉" : "Không có mục nào."}</Empty>
         ) : (

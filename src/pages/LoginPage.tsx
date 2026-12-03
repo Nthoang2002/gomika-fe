@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, resetCsrf } from "../api";
 import { errorMessage, useSession } from "../session";
+import { AuthLayout } from "./AuthLayout";
 
 export function LoginPage() {
   const [email, setEmail] = useState("");
@@ -33,30 +34,27 @@ export function LoginPage() {
   }
 
   return (
-    <div className="auth-page">
-      <form className="card auth-card" onSubmit={submit}>
-        <h1 className="brand">Gomika</h1>
-        <h2>Đăng nhập</h2>
+    <AuthLayout search={params.toString()}>
+      <form className="auth-form" onSubmit={submit}>
         {error && <div className="alert error">{error}</div>}
         <label>
           Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required autoFocus />
         </label>
         <label>
           Mật khẩu
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Nhập mật khẩu" autoComplete="current-password" required />
         </label>
+        <Link className="auth-forgot" to="/forgot-password">Quên mật khẩu?</Link>
+        <div className="auth-divider">Đăng nhập bằng tài khoản khác</div>
+        <div className="auth-social" title="Đăng nhập qua mạng xã hội chưa được cấu hình">
+          <button type="button" className="auth-facebook" disabled><span>f</span> Tiếp tục với Facebook</button>
+          <button type="button" className="auth-google" disabled><span>G</span> Tiếp tục với Google</button>
+        </div>
         <button className="primary" disabled={busy}>
           {busy ? "Đang đăng nhập…" : "Đăng nhập"}
         </button>
-        <div className="row-between small">
-          <Link to="/forgot-password">Quên mật khẩu?</Link>
-          <Link to={`/register${params.get("next") ? `?next=${encodeURIComponent(params.get("next")!)}` : ""}`}>
-            Tạo tài khoản
-          </Link>
-        </div>
-        <p className="muted small">Đăng nhập bằng Google/Facebook sẽ có khi cấu hình OAuth.</p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

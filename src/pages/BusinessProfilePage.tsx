@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api, formatTime, type BusinessProfile } from "../api";
 import { errorMessage, useSession } from "../session";
+import { PageHead } from "../ui";
 
 const TIMEZONES = ["Asia/Ho_Chi_Minh", "Asia/Bangkok", "Asia/Singapore", "Asia/Tokyo", "UTC"];
 
@@ -39,10 +40,14 @@ export function BusinessProfilePage() {
     setForm((f) => ({ ...f, [field]: e.target.value }));
 
   return (
-    <div>
-      <h1>Thông tin cửa hàng</h1>
+    <div className="business-profile">
+      <PageHead title="Thông tin shop" />
       {message && <div className={`alert ${message.kind}`}>{message.text}</div>}
       <form className="card form-grid" onSubmit={save}>
+        <label className="full">
+          Tên shop *
+          <input value={form.name} onChange={set("name")} disabled={!editable} minLength={2} maxLength={100} required />
+        </label>
         <label>
           Mã cửa hàng
           <input value={business.slug} disabled />
@@ -50,10 +55,6 @@ export function BusinessProfilePage() {
         <label>
           Tiền tệ
           <input value={business.currency} disabled />
-        </label>
-        <label>
-          Tên cửa hàng
-          <input value={form.name} onChange={set("name")} disabled={!editable} minLength={2} maxLength={100} required />
         </label>
         <label>
           Múi giờ
@@ -77,7 +78,13 @@ export function BusinessProfilePage() {
         </label>
         <div className="full row-between">
           <span className="muted small">Tạo lúc {formatTime(business.createdAt)}</span>
-          {editable ? <button className="primary">Lưu</button> : <span className="muted">Bạn chỉ có quyền xem.</span>}
+          {editable ? <div className="row">
+            <button type="button" onClick={() => {
+              setForm({ name: business.name, timezone: business.timezone, contactPhone: business.contactPhone ?? "", contactEmail: business.contactEmail ?? "", address: business.address ?? "" });
+              setMessage(null);
+            }}>Hủy thay đổi</button>
+            <button className="primary">Lưu thay đổi</button>
+          </div> : <span className="muted">Bạn chỉ có quyền xem.</span>}
         </div>
       </form>
     </div>

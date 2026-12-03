@@ -173,165 +173,178 @@ export function ProductForm({
     >
       <form id="product-form" onSubmit={submit}>
         <Alert message={message} />
-        <div className="form-grid three">
-          <label>
-            <span>
-              Mã sản phẩm <span className="req">*</span>
-            </span>
-            <input value={form.code} onChange={set("code")} required maxLength={50} placeholder="VD: SH001" />
-          </label>
-          <label className="full" style={{ gridColumn: "span 2" }}>
-            <span>
-              Tên sản phẩm <span className="req">*</span>
-            </span>
-            <input value={form.name} onChange={set("name")} required maxLength={255} />
-          </label>
-          <label>
-            Danh mục
-            <input value={form.category} onChange={set("category")} list="category-options" maxLength={100} />
-            <datalist id="category-options">
-              {categories.map((c) => (
-                <option key={c} value={c} />
+        <div className="product-form-panels">
+          <div className="card product-form-description">
+            <div className="form-grid">
+                <label>
+                  <span>
+                    Mã sản phẩm <span className="req">*</span>
+                  </span>
+                  <input value={form.code} onChange={set("code")} required maxLength={50} placeholder="VD: SH001" />
+                </label>
+                <label>
+                  <span>
+                    Tên sản phẩm <span className="req">*</span>
+                  </span>
+                  <input value={form.name} onChange={set("name")} required maxLength={255} placeholder="VD: Giày chạy bộ Running Pro" />
+                </label>
+            </div>
+            <label>
+              Mô tả
+              <textarea value={form.description} onChange={set("description")} rows={4} maxLength={5000} placeholder="Nhập mô tả" />
+            </label>
+            <label>
+              Đơn vị tính
+              <input value={form.unit} onChange={set("unit")} maxLength={30} placeholder="cái, đôi, hộp…" />
+            </label>
+          </div>
+          <div className="product-form-sidebar">
+            <div className="card">
+              <label>
+                Danh mục
+                <input value={form.category} onChange={set("category")} list="category-options" maxLength={100} />
+                <datalist id="category-options">
+                  {categories.map((c) => (
+                    <option key={c} value={c} />
+                  ))}
+                </datalist>
+              </label>
+              <label>
+                Thương hiệu
+                <input value={form.brand} onChange={set("brand")} maxLength={100} />
+              </label>
+            </div>
+            <div className="card">
+              <label>
+                Ảnh sản phẩm (URL)
+                <input value={form.imageUrl} onChange={set("imageUrl")} maxLength={1000} placeholder="https://…" />
+              </label>
+            </div>
+
+            <section className="card">
+              <div className="card-head">
+                <h2>Thuộc tính sản phẩm</h2>
+                {options.length < 3 && (
+                  <button type="button" className="primary" onClick={() => setOptionCount([...options, { name: "", values: "" }])}>
+                    + Thêm thuộc tính
+                  </button>
+                )}
+              </div>
+              {options.length === 0 && <p className="hint">Không có thuộc tính: sản phẩm có đúng một SKU.</p>}
+              {options.map((option, index) => (
+                <div className="product-form-option" key={index}>
+                  <input
+                    aria-label="Tên thuộc tính"
+                    placeholder="Tên (VD: Màu)"
+                    value={option.name}
+                    required
+                    onChange={(e) => setOptions(options.map((o, i) => (i === index ? { ...o, name: e.target.value } : o)))}
+                  />
+                  <input
+                    aria-label="Giá trị thuộc tính"
+                    placeholder="Giá trị, cách nhau bởi dấu phẩy (VD: Đỏ, Xanh)"
+                    value={option.values}
+                    onChange={(e) => setOptions(options.map((o, i) => (i === index ? { ...o, values: e.target.value } : o)))}
+                  />
+                  {!product && (
+                    <button type="button" className="link danger" onClick={() => setOptionCount(options.filter((_, i) => i !== index))}>
+                      Xóa
+                    </button>
+                  )}
+                </div>
               ))}
-            </datalist>
-          </label>
-          <label>
-            Thương hiệu
-            <input value={form.brand} onChange={set("brand")} maxLength={100} />
-          </label>
-          <label>
-            Đơn vị tính
-            <input value={form.unit} onChange={set("unit")} maxLength={30} placeholder="cái, đôi, hộp…" />
-          </label>
-          <label className="full">
-            Ảnh (URL)
-            <input value={form.imageUrl} onChange={set("imageUrl")} maxLength={1000} placeholder="https://…" />
-          </label>
-          <label className="full">
-            Mô tả
-            <textarea value={form.description} onChange={set("description")} rows={2} maxLength={5000} />
-          </label>
+              {options.length > 0 && (
+                <button type="button" className="small" onClick={generate}>
+                  Tạo biến thể từ thuộc tính
+                </button>
+              )}
+            </section>
+          </div>
         </div>
 
-        <div className="card-head">
-          <h2>Thuộc tính</h2>
-          {options.length < 3 && (
-            <button type="button" className="link" onClick={() => setOptionCount([...options, { name: "", values: "" }])}>
-              + Thêm thuộc tính
-            </button>
-          )}
-        </div>
-        {options.length === 0 && <p className="hint">Không có thuộc tính: sản phẩm có đúng một SKU.</p>}
-        {options.map((option, index) => (
-          <div className="row" key={index} style={{ marginBottom: 8 }}>
-            <input
-              style={{ width: 180 }}
-              placeholder="Tên (VD: Màu)"
-              value={option.name}
-              required
-              onChange={(e) => setOptions(options.map((o, i) => (i === index ? { ...o, name: e.target.value } : o)))}
-            />
-            <input
-              className="grow"
-              style={{ width: "auto" }}
-              placeholder="Giá trị, cách nhau bởi dấu phẩy (VD: Đỏ, Xanh)"
-              value={option.values}
-              onChange={(e) => setOptions(options.map((o, i) => (i === index ? { ...o, values: e.target.value } : o)))}
-            />
-            {!product && (
-              <button type="button" className="link danger" onClick={() => setOptionCount(options.filter((_, i) => i !== index))}>
-                Xóa
+        <section className="card product-form-variants">
+          <div className="card-head">
+            <h2>Biến thể (SKU)</h2>
+            {(options.length > 0 || variants.length === 0) && (
+              <button type="button" className="link" onClick={() => setVariants([...variants, emptyVariant(options.length)])}>
+                + Thêm dòng
               </button>
             )}
           </div>
-        ))}
-        {options.length > 0 && (
-          <button type="button" className="small" onClick={generate}>
-            Tạo biến thể từ thuộc tính
-          </button>
-        )}
-
-        <div className="card-head" style={{ marginTop: 16 }}>
-          <h2>Biến thể (SKU)</h2>
-          {(options.length > 0 || variants.length === 0) && (
-            <button type="button" className="link" onClick={() => setVariants([...variants, emptyVariant(options.length)])}>
-              + Thêm dòng
-            </button>
-          )}
-        </div>
-        <div style={{ overflowX: "auto" }}>
-          <table>
-            <thead>
-              <tr>
-                {options.map((o, i) => (
-                  <th key={i}>{o.name || `Thuộc tính ${i + 1}`}</th>
-                ))}
-                <th>Mã SKU *</th>
-                <th>Mã vạch</th>
-                <th className="num">Giá bán</th>
-                <th className="num">Cân nặng (g)</th>
-                {canCost && <th className="num">Giá vốn ban đầu</th>}
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {variants.map((row, index) => (
-                <tr key={index}>
-                  {options.map((_, i) => (
-                    <td key={i}>
+          <div style={{ overflowX: "auto" }}>
+            <table>
+              <thead>
+                <tr>
+                  {options.map((o, i) => (
+                    <th key={i}>{o.name || `Thuộc tính ${i + 1}`}</th>
+                  ))}
+                  <th>Mã SKU *</th>
+                  <th>Mã vạch</th>
+                  <th className="num">Giá bán</th>
+                  <th className="num">Cân nặng (g)</th>
+                  {canCost && <th className="num">Giá vốn ban đầu</th>}
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {variants.map((row, index) => (
+                  <tr key={index}>
+                    {options.map((_, i) => (
+                      <td key={i}>
+                        <input
+                          style={{ width: 100 }}
+                          value={row.optionValues[i] ?? ""}
+                          required
+                          onChange={(e) =>
+                            updateVariant(index, {
+                              optionValues: row.optionValues.map((v, j) => (j === i ? e.target.value : v)),
+                            })
+                          }
+                        />
+                      </td>
+                    ))}
+                    <td>
                       <input
-                        style={{ width: 100 }}
-                        value={row.optionValues[i] ?? ""}
+                        style={{ width: 150 }}
+                        value={row.skuCode}
                         required
-                        onChange={(e) =>
-                          updateVariant(index, {
-                            optionValues: row.optionValues.map((v, j) => (j === i ? e.target.value : v)),
-                          })
-                        }
+                        disabled={row.codeLocked}
+                        title={row.codeLocked ? "Mã đã khóa vì SKU đã có phát sinh tồn kho" : undefined}
+                        onChange={(e) => updateVariant(index, { skuCode: e.target.value })}
                       />
                     </td>
-                  ))}
-                  <td>
-                    <input
-                      style={{ width: 150 }}
-                      value={row.skuCode}
-                      required
-                      disabled={row.codeLocked}
-                      title={row.codeLocked ? "Mã đã khóa vì SKU đã có phát sinh tồn kho" : undefined}
-                      onChange={(e) => updateVariant(index, { skuCode: e.target.value })}
-                    />
-                  </td>
-                  <td>
-                    <input style={{ width: 130 }} value={row.barcode} onChange={(e) => updateVariant(index, { barcode: e.target.value })} />
-                  </td>
-                  <td className="num">
-                    <input className="money" inputMode="numeric" value={row.salePrice} onChange={(e) => updateVariant(index, { salePrice: digits(e.target.value) })} />
-                  </td>
-                  <td className="num">
-                    <input className="qty" inputMode="numeric" value={row.weightGrams} onChange={(e) => updateVariant(index, { weightGrams: digits(e.target.value) })} />
-                  </td>
-                  {canCost && (
+                    <td>
+                      <input style={{ width: 130 }} value={row.barcode} onChange={(e) => updateVariant(index, { barcode: e.target.value })} />
+                    </td>
                     <td className="num">
-                      {row.skuId ? (
-                        <span className="muted small">Sửa ở chi tiết</span>
-                      ) : (
-                        <input className="money" inputMode="numeric" value={row.initialCost} onChange={(e) => updateVariant(index, { initialCost: digits(e.target.value) })} />
+                      <input className="money" inputMode="numeric" value={row.salePrice} onChange={(e) => updateVariant(index, { salePrice: digits(e.target.value) })} />
+                    </td>
+                    <td className="num">
+                      <input className="qty" inputMode="numeric" value={row.weightGrams} onChange={(e) => updateVariant(index, { weightGrams: digits(e.target.value) })} />
+                    </td>
+                    {canCost && (
+                      <td className="num">
+                        {row.skuId ? (
+                          <span className="muted small">Sửa ở chi tiết</span>
+                        ) : (
+                          <input className="money" inputMode="numeric" value={row.initialCost} onChange={(e) => updateVariant(index, { initialCost: digits(e.target.value) })} />
+                        )}
+                      </td>
+                    )}
+                    <td>
+                      {!row.skuId && variants.length > 1 && (
+                        <button type="button" className="icon" onClick={() => setVariants(variants.filter((_, i) => i !== index))}>
+                          ×
+                        </button>
                       )}
                     </td>
-                  )}
-                  <td>
-                    {!row.skuId && variants.length > 1 && (
-                      <button type="button" className="icon" onClick={() => setVariants(variants.filter((_, i) => i !== index))}>
-                        ×
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {product && <p className="hint">Biến thể đã lưu không xóa ở đây; vào chi tiết sản phẩm để ngừng bán hoặc xóa SKU chưa phát sinh dữ liệu.</p>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {product && <p className="hint">Biến thể đã lưu không xóa ở đây; vào chi tiết sản phẩm để ngừng bán hoặc xóa SKU chưa phát sinh dữ liệu.</p>}
+        </section>
       </form>
     </Modal>
   );

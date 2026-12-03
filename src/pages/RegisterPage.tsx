@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, resetCsrf } from "../api";
 import { errorMessage, useSession } from "../session";
+import { AuthLayout } from "./AuthLayout";
 
 export function RegisterPage() {
   const [step, setStep] = useState<"form" | "otp">("form");
@@ -83,47 +84,46 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="auth-page">
+    <AuthLayout search={params.toString()} variant="register">
       {step === "form" ? (
-        <form className="card auth-card" onSubmit={register}>
-          <h1 className="brand">Gomika</h1>
-          <h2>Tạo tài khoản</h2>
+        <form className="auth-form" onSubmit={register}>
           {error && <div className="alert error">{error}</div>}
           <label>
-            Họ tên
-            <input value={form.fullName} onChange={(e) => update("fullName", e.target.value)} minLength={2} maxLength={100} required />
+            Họ và tên *
+            <input value={form.fullName} onChange={(e) => update("fullName", e.target.value)} minLength={2} maxLength={100} placeholder="Nguyễn Văn A" autoComplete="name" required />
           </label>
-          <label>
-            Email
-            <input type="email" value={form.email} onChange={(e) => update("email", e.target.value)} required />
-          </label>
-          <label>
-            Số điện thoại (tùy chọn)
-            <input value={form.phoneNumber} onChange={(e) => update("phoneNumber", e.target.value)} pattern="0[0-9]{9}" placeholder="0912345678" />
-          </label>
-          <label>
-            Mật khẩu
-            <input type="password" value={form.password} onChange={(e) => update("password", e.target.value)} minLength={8} required />
-            <span className="hint">Tối thiểu 8 ký tự, có chữ hoa, chữ thường và chữ số.</span>
-          </label>
-          <label>
-            Xác nhận mật khẩu
-            <input type="password" value={form.confirmPassword} onChange={(e) => update("confirmPassword", e.target.value)} required />
-          </label>
+          <div className="auth-fields">
+            <label>
+              Email *
+              <input type="email" value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="ban@email.com" autoComplete="email" required />
+            </label>
+            <label>
+              Số điện thoại (tùy chọn)
+              <input type="tel" value={form.phoneNumber} onChange={(e) => update("phoneNumber", e.target.value)} pattern="0[0-9]{9}" placeholder="09xx xxx xxx" autoComplete="tel" />
+            </label>
+            <label>
+              Mật khẩu *
+              <input type="password" value={form.password} onChange={(e) => update("password", e.target.value)} minLength={8} placeholder="Tối thiểu 8 ký tự" autoComplete="new-password" required />
+            </label>
+            <label>
+              Nhập lại mật khẩu *
+              <input type="password" value={form.confirmPassword} onChange={(e) => update("confirmPassword", e.target.value)} autoComplete="new-password" required />
+            </label>
+          </div>
+          <span className="hint">Tối thiểu 8 ký tự, có chữ hoa, chữ thường và chữ số.</span>
           <label className="checkbox">
             <input type="checkbox" checked={form.accepted} onChange={(e) => update("accepted", e.target.checked)} required />
             Tôi đồng ý Điều khoản sử dụng và Chính sách bảo mật
           </label>
           <button className="primary" disabled={busy}>
-            {busy ? "Đang gửi…" : "Đăng ký"}
+            {busy ? "Đang gửi…" : "Tạo tài khoản"}
           </button>
-          <div className="small">
-            Đã có tài khoản? <Link to="/login">Đăng nhập</Link>
+          <div className="auth-account">
+            Đã có tài khoản? <Link to={{ pathname: "/login", search: params.toString() }}>Đăng nhập</Link>
           </div>
         </form>
       ) : (
-        <form className="card auth-card" onSubmit={verify}>
-          <h1 className="brand">Gomika</h1>
+        <form className="auth-form" onSubmit={verify}>
           <h2>Xác thực email</h2>
           {info && <div className="alert info">{info}</div>}
           {error && <div className="alert error">{error}</div>}
@@ -139,6 +139,6 @@ export function RegisterPage() {
           </button>
         </form>
       )}
-    </div>
+    </AuthLayout>
   );
 }

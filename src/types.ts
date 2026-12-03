@@ -198,7 +198,25 @@ export interface Supplier {
   createdAt: string;
 }
 
-export type ReceiptStatus = "DRAFT" | "COMPLETED" | "CANCELLED";
+export type ReceiptStatus = "DRAFT" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
+
+export interface ReceiptLine {
+  lineId: string;
+  skuId: string;
+  skuCode: string;
+  name: string;
+  productName: string | null;
+  optionValues: string[];
+  imageUrl: string | null;
+  quantity: number;
+  unitCost: number | null;
+  discount: number | null;
+  amount: number | null;
+  landedCost: number | null;
+  costAfter: number | null;
+  receivedGood: number;
+  receivedDamaged: number;
+}
 
 export interface Receipt {
   receiptId: string;
@@ -208,22 +226,39 @@ export interface Receipt {
   warehouseId: string;
   warehouseName: string;
   status: ReceiptStatus;
+  receiptType: "SUPPLIER" | "OTHER";
   note: string | null;
+  invoiceNo: string | null;
+  expectedAt: string | null;
   totalQuantity: number;
+  receivedGood: number;
+  receivedDamaged: number;
   totalAmount: number | null;
+  discount: number | null;
+  shippingFee: number | null;
+  grandTotal: number | null;
+  costAllocation: "NONE" | "BY_VALUE";
+  confirmedAt: string | null;
   receivedAt: string | null;
   cancelledAt: string | null;
+  cancelReason: string | null;
+  shortClosedAt: string | null;
+  shortCloseNote: string | null;
+  createdBy: string | null;
+  createdByName: string | null;
   createdAt: string;
-  lines: {
-    lineId: string;
-    skuId: string;
-    skuCode: string;
-    name: string;
-    quantity: number;
-    unitCost: number | null;
-    amount: number | null;
-    costAfter: number | null;
+  lines: ReceiptLine[];
+  receivings: {
+    receivingId: string;
+    receivedAt: string;
+    note: string | null;
+    totalGood: number;
+    totalDamaged: number;
+    createdByName: string | null;
+    lines: { lineId: string; skuCode: string; name: string; good: number; damaged: number }[];
   }[];
+  costChanges: { skuId: string; skuCode: string; name: string; costBefore: number | null; costAfter: number; effectiveFrom: string }[];
+  activity: { action: string; actorName: string | null; at: string }[];
 }
 
 export type ChannelType = "DIRECT" | "SHOPEE" | "TIKTOK_SHOP" | "WEBSITE" | "FACEBOOK_PAGE" | "ZALO" | "FILE_IMPORT";

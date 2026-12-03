@@ -2,6 +2,11 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useSession } from "../session";
+import customerIcon from "../assets/figma/order-customer.svg";
+import deliveryIcon from "../assets/figma/order-delivery.svg";
+import paymentIcon from "../assets/figma/order-payment.svg";
+import sourceIcon from "../assets/figma/order-source.svg";
+import refreshIcon from "../assets/figma/business-refresh.svg";
 import type {
   Carrier,
   Channel,
@@ -148,7 +153,7 @@ export function OrdersPage() {
         />
       </div>
       {list.error && <div className="alert error">{list.error}</div>}
-      <section className="card flush">
+      <section className="card flush order-list striped-list">
         <div className="list-head">
           <Chips
             items={TABS.map((s) => ({ key: s, label: s === "" ? "Tất cả" : ORDER_STATUS[s].label, count: s === "" ? total : by[s] ?? 0, alert: s === "RETURNING" }))}
@@ -156,8 +161,8 @@ export function OrdersPage() {
             onChange={(s) => filter("status", s)}
           />
           <span className="spacer" />
-          <button className="icon-btn" title="Tải lại" onClick={() => list.reload()}>
-            ↻
+          <button className="icon-btn" aria-label="Tải lại" title="Tải lại" onClick={() => void Promise.all([list.reload(), counts.reload()])}>
+            <img src={refreshIcon} alt="" />
           </button>
         </div>
         <form
@@ -753,7 +758,7 @@ export function OrderDetailPage() {
       <div className="info-grid">
         <section className="info-card">
           <h3>
-            <span className="ico">👤</span> Khách hàng
+            <span className="ico"><img src={customerIcon} alt="" /></span> Khách hàng
           </h3>
           <div className="info-row">
             <span>Người nhận</span>
@@ -770,7 +775,7 @@ export function OrderDetailPage() {
         </section>
         <section className="info-card">
           <h3>
-            <span className="ico">🚚</span> Vận chuyển
+            <span className="ico"><img src={deliveryIcon} alt="" /></span> Vận chuyển
           </h3>
           <div className="info-row">
             <span>Đơn vị</span>
@@ -809,7 +814,7 @@ export function OrderDetailPage() {
         </section>
         <section className="info-card">
           <h3>
-            <span className="ico">₫</span> Thanh toán
+            <span className="ico"><img src={paymentIcon} alt="" /></span> Thanh toán
           </h3>
           <div className="info-row">
             <span>Phương thức</span>
@@ -855,7 +860,7 @@ export function OrderDetailPage() {
         </section>
         <section className="info-card">
           <h3>
-            <span className="ico">⇄</span> Nguồn đơn
+            <span className="ico"><img src={sourceIcon} alt="" /></span> Nguồn đơn
           </h3>
           <div className="info-row">
             <span>Kênh</span>
@@ -882,7 +887,7 @@ export function OrderDetailPage() {
       <div className="note-grid">
         <section className="card" style={{ marginBottom: 0 }}>
           <h3 style={{ marginTop: 0 }}>Ghi chú</h3>
-          <div className="empty-box" style={{ textAlign: "left", marginTop: 0, whiteSpace: "pre-wrap", color: o.note ? "var(--text)" : undefined }}>
+          <div className="order-note">
             {o.note ?? "Chưa có ghi chú."}
           </div>
           <div className="hint" style={{ marginTop: 8 }}>

@@ -117,8 +117,9 @@ export const ADJUSTMENT_REASONS: Record<AdjustmentReason, string> = {
 };
 
 export const RECEIPT_STATUS: Record<ReceiptStatus, { label: string; tone: string }> = {
-  DRAFT: { label: "Nháp", tone: "gray" },
-  COMPLETED: { label: "Đã nhập kho", tone: "green" },
+  DRAFT: { label: "Mới", tone: "gray" },
+  CONFIRMED: { label: "Đã xác nhận", tone: "blue" },
+  COMPLETED: { label: "Đã nhập hàng", tone: "green" },
   CANCELLED: { label: "Đã hủy", tone: "red" },
 };
 
@@ -140,6 +141,7 @@ export const MOVEMENT_TYPES: Record<string, string> = {
   RETURN_CANCELLED: "Hủy hoàn",
   ADJUSTMENT: "Điều chỉnh",
   PURCHASE: "Nhập hàng",
+  PURCHASE_DAMAGED: "Nhập hàng lỗi",
 };
 
 export const METRIC_LABELS: Record<string, string> = {

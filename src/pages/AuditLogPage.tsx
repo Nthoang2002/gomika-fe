@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, formatTime, type AuditLog } from "../api";
 import { errorMessage } from "../session";
+import { Badge, Empty, Modal, PageHead } from "../ui";
+
+function formatValue(value: string | null) {
+  if (!value) return "—";
+  try {
+    return JSON.stringify(JSON.parse(value), null, 2);
+  } catch {
+    return value;
+  }
+}
 
 function toIsoStart(date: string) {
   return new Date(`${date}T00:00:00`).toISOString();
@@ -27,6 +37,9 @@ export function AuditLogPage() {
   const [rows, setRows] = useState<AuditLog[]>([]);
   const [selected, setSelected] = useState<AuditLog | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const searchTerm = search.trim().toLocaleLowerCase("vi");
+  const visible = rows.filter((row) => !searchTerm || [row.action, row.actorName, row.targetType, row.targetId].some((value) => value?.toLocaleLowerCase("vi").includes(searchTerm)));
 
   const load = useCallback(async () => {
     setError(null);
@@ -46,86 +59,85 @@ export function AuditLogPage() {
 
   return (
     <div>
-      <h1>Nhật ký thao tác</h1>
-      <section className="card row filters">
-        <label>
-          Từ ngày
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-        </label>
-        <label>
-          Đến ngày
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-        </label>
-        <label>
-          Loại
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">Tất cả</option>
-            <option value="ACTIVITY">Thao tác</option>
-            <option value="SECURITY">Bảo mật</option>
-          </select>
-        </label>
-        <label>
-          Hành động
-          <input value={action} onChange={(e) => setAction(e.target.value.toUpperCase())} placeholder="VD: MEMBER_INVITED" />
-        </label>
-      </section>
+      <PageHead title="Nhật ký thao tác" />
       {error && <div className="alert error">{error}</div>}
-      <section className="card">
-        {rows.length === 0 ? (
-          <p className="muted">Không có thao tác nào trong khoảng đã chọn.</p>
+      <section className="card flush striped-list audit-list">
+        <div className="toolbar filters">
+          <input className="search" aria-label="Tìm nhật ký" placeholder="Đối tượng, thao tác" value={search} onChange={(event) => setSearch(event.target.value)} />
+          <label>
+            Từ ngày
+            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+          </label>
+          <label>
+            Đến ngày
+            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+          </label>
+          <label>
+            Loại
+            <select value={category} onChange={(e) => setCategory(e.target.value)}>
+              <option value="">Mọi loại thao tác</option>
+              <option value="ACTIVITY">Thao tác</option>
+              <option value="SECURITY">Bảo mật</option>
+            </select>
+          </label>
+          <label>
+            Hành động
+            <input value={action} onChange={(e) => setAction(e.target.value.toUpperCase())} placeholder="VD: MEMBER_INVITED" />
+          </label>
+        </div>
+        {visible.length === 0 ? (
+          <Empty>Không có thao tác nào khớp bộ lọc.</Empty>
         ) : (
           <table>
             <thead>
               <tr>
+                <th className="stt">STT</th>
                 <th>Thời điểm</th>
                 <th>Người thực hiện</th>
+                <th>Loại</th>
                 <th>Hành động</th>
                 <th>Đối tượng</th>
                 <th>Kết quả</th>
+                <th />
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {visible.map((row, index) => (
                 <tr key={row.id} onClick={() => setSelected(row)} className="clickable">
+                  <td className="stt">{index + 1}</td>
                   <td>{formatTime(row.createdAt)}</td>
                   <td>
                     {row.actorName ?? "—"}
                     {row.actorRole && <div className="muted small">{row.actorRole}</div>}
                   </td>
-                  <td>
-                    {row.action}
-                    {row.category === "SECURITY" && <span className="badge warn">Bảo mật</span>}
-                  </td>
+                  <td><Badge tone={row.category === "SECURITY" ? "amber" : "gray"}>{row.category === "SECURITY" ? "Bảo mật" : "Thao tác"}</Badge></td>
+                  <td>{row.action}</td>
                   <td className="small">{row.targetType ? `${row.targetType} ${row.targetId ?? ""}` : "—"}</td>
                   <td>{row.outcome}</td>
+                  <td className="actions"><button className="link" onClick={(event) => { event.stopPropagation(); setSelected(row); }}>Chi tiết</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
+        <div className="table-foot">{visible.length} bản ghi</div>
       </section>
       {selected && (
-        <section className="card">
-          <div className="row-between">
-            <h2>{selected.action}</h2>
-            <button className="ghost" onClick={() => setSelected(null)}>
-              Đóng
-            </button>
-          </div>
+        <Modal title={selected.action} onClose={() => setSelected(null)} wide>
           <p className="muted small">
             {formatTime(selected.createdAt)} · {selected.actorEmail ?? "—"} · IP {selected.ipAddress ?? "—"}
           </p>
           <div className="two-col">
             <div>
               <h3>Trước</h3>
-              <pre>{selected.before ? JSON.stringify(JSON.parse(selected.before), null, 2) : "—"}</pre>
+              <pre>{formatValue(selected.before)}</pre>
             </div>
             <div>
               <h3>Sau</h3>
-              <pre>{selected.after ? JSON.stringify(JSON.parse(selected.after), null, 2) : "—"}</pre>
+              <pre>{formatValue(selected.after)}</pre>
             </div>
           </div>
-        </section>
+        </Modal>
       )}
     </div>
   );

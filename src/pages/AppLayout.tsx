@@ -3,6 +3,20 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, ROLE_LABELS } from "../api";
 import { useSession } from "../session";
 import { BASE, initials } from "../ui";
+import bellIcon from "../assets/figma/bell.svg";
+import switchIcon from "../assets/figma/switch.svg";
+import gridIcon from "../assets/figma/grid.svg";
+import activeGridIcon from "../assets/figma/grid-active.svg";
+import storeIcon from "../assets/figma/store.svg";
+import shareIcon from "../assets/figma/share.svg";
+import tagIcon from "../assets/figma/tag.svg";
+import clipboardIcon from "../assets/figma/clipboard.svg";
+import boxIcon from "../assets/figma/box.svg";
+import walletIcon from "../assets/figma/wallet.svg";
+import logoutIcon from "../assets/figma/logout.svg";
+import chevronIcon from "../assets/figma/chevron.svg";
+
+const navIcons = { store: storeIcon, share: shareIcon, tag: tagIcon, clipboard: clipboardIcon, box: boxIcon, wallet: walletIcon };
 
 interface NavChild {
   to?: string;
@@ -13,7 +27,7 @@ interface NavChild {
 
 interface NavGroup {
   key: string;
-  icon: string;
+  icon: keyof typeof navIcons;
   label: string;
   children: NavChild[];
 }
@@ -25,6 +39,9 @@ export function AppLayout() {
   const location = useLocation();
   const [openIssues, setOpenIssues] = useState(0);
   const [pendingOrders, setPendingOrders] = useState(0);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => setMobileNavOpen(false), [location.pathname]);
 
   useEffect(() => {
     if (!business || !can("ORDER_VIEW")) return;
@@ -92,7 +109,7 @@ export function AppLayout() {
       label: "Kho & nhập hàng",
       children: [
         { to: "/app/stock", label: "Tồn kho", show: can("STOCK_VIEW") },
-        { to: "/app/purchase-receipts", label: "Phiếu nhập hàng", show: can("STOCK_VIEW") },
+        { to: "/app/purchase-receipts", label: "Nhập hàng", show: can("STOCK_VIEW") },
         { to: "/app/adjustments", label: "Điều chỉnh tồn", show: can("STOCK_VIEW") },
         { to: "/app/opening-stock", label: "Tồn đầu kỳ", show: can("STOCK_VIEW") },
       ],
@@ -117,20 +134,28 @@ export function AppLayout() {
 
   return (
     <div className="shell">
-      <nav className="sidebar">
+      <nav className={`sidebar${mobileNavOpen ? " mobile-open" : ""}`} aria-label="Điều hướng quản trị">
         <div className="logo">
           <span className="logo-mark">G</span> Gomika
+          <button type="button" className="mobile-nav-toggle" aria-expanded={mobileNavOpen} onClick={() => setMobileNavOpen((open) => !open)}>
+            Menu <img src={chevronIcon} alt="" />
+          </button>
         </div>
         <button className="shop-switch" onClick={() => navigate("/businesses")} title="Đổi shop">
           <span className="avatar sm">{initials(business.name)}</span>
           <span className="meta">
             <div className="name">{business.name}</div>
-            <div className="role">{ROLE_LABELS[business.myRole]} · Đổi shop</div>
+            <div className="role">{isOwner ? "OWNER" : ROLE_LABELS[business.myRole]} · Đổi shop</div>
           </span>
-          <span className="muted">⇅</span>
+          <img src={switchIcon} alt="" />
         </button>
         <NavLink end to="/app" className="nav-item">
-          <NavIcon name="grid" /> Tổng quan
+          {({ isActive }) => (
+            <>
+              <img className="nav-ico" src={isActive ? activeGridIcon : gridIcon} alt="" />
+              Tổng quan
+            </>
+          )}
         </NavLink>
         {visible.map((group) => (
           <SidebarGroup
@@ -143,7 +168,7 @@ export function AppLayout() {
         ))}
         <div className="sidebar-foot">
           <button className="nav-item" onClick={() => void logout().then(() => navigate("/login"))}>
-            <NavIcon name="logout" /> Đăng xuất
+            <img className="nav-ico" src={logoutIcon} alt="" /> Đăng xuất
           </button>
         </div>
       </nav>
@@ -153,7 +178,7 @@ export function AppLayout() {
             <>
               {activeGroup.label}
               <span className="sep">›</span>
-              <strong>{activePage?.label}</strong>
+              <strong>{activePage?.to === "/app/products" ? "Danh sách" : activePage?.label}</strong>
             </>
           ) : (
             <strong>Tổng quan</strong>
@@ -162,7 +187,7 @@ export function AppLayout() {
         <span className="spacer" />
         {can("ORDER_VIEW") && (
           <button className="bell" title="Cần xử lý" onClick={() => navigate("/app/issues")}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <img src={bellIcon} alt="" />
             {openIssues > 0 && <span className="dot">{openIssues}</span>}
           </button>
         )}
@@ -196,11 +221,11 @@ function SidebarGroup({
   }, [active]);
   return (
     <div className="nav-group">
-      <button className={active ? "current" : ""} onClick={() => setOpen(!open)}>
-        <NavIcon name={group.icon} />
+      <button className={active ? "current" : ""} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <img className="nav-ico" src={navIcons[group.icon]} alt="" />
         <span className="label">{group.label}</span>
         {badge}
-        <svg className="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? "rotate(180deg)" : undefined }}><path d="m6 9 6 6 6-6" /></svg>
+        <img className="chev" src={chevronIcon} alt="" />
       </button>
       {open && (
         <div className="nav-children">
@@ -219,27 +244,5 @@ function SidebarGroup({
         </div>
       )}
     </div>
-  );
-}
-
-const ICON_PATHS: Record<string, string[]> = {
-  grid: ["M3 3h7v7H3z", "M14 3h7v7h-7z", "M14 14h7v7h-7z", "M3 14h7v7H3z"],
-  store: ["M3 9l1.5-5h15L21 9", "M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z", "M5 12v8h14v-8", "M10 20v-5h4v5"],
-  share: ["M18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", "M8.6 13.5l6.8 4", "M15.4 6.5l-6.8 4"],
-  tag: ["M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z", "M7.5 7.5h.01"],
-  clipboard: ["M9 3h6v4H9z", "M9 5H6a1 1 0 0 0-1 1v15h14V6a1 1 0 0 0-1-1h-3", "M9 12h6", "M9 16h6"],
-  box: ["M21 8 12 3 3 8v8l9 5 9-5z", "M3 8l9 5 9-5", "M12 13v8"],
-  wallet: ["M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "M3 7l12-4v4", "M17 13.5h.01"],
-  logout: ["M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", "M16 17l5-5-5-5", "M21 12H9"],
-};
-
-/** Line icons of the sidebar, drawn like the design's outline set. */
-function NavIcon({ name }: { name: string }) {
-  return (
-    <svg className="nav-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      {(ICON_PATHS[name] ?? []).map((d) => (
-        <path key={d} d={d} />
-      ))}
-    </svg>
   );
 }

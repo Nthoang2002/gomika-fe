@@ -45,7 +45,7 @@ export function ProductsPage() {
         )}
       </PageHead>
       {list.error && <div className="alert error">{list.error}</div>}
-      <section className="card flush">
+      <section className="card flush product-list striped-list">
         <form
           className="toolbar"
           onSubmit={(event) => {
@@ -160,7 +160,7 @@ export function CategoriesPage() {
     <div>
       <PageHead title="Danh mục" sub="Danh mục được tạo khi bạn gán cho sản phẩm; chọn một danh mục để xem sản phẩm." />
       {categories.error && <div className="alert error">{categories.error}</div>}
-      <section className="card flush">
+      <section className="card flush striped-list">
         {categories.data && categories.data.length === 0 ? (
           <Empty>Chưa có danh mục. Nhập danh mục khi thêm hoặc sửa sản phẩm.</Empty>
         ) : (
