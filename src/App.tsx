@@ -16,6 +16,7 @@ import { ProductsPage, CategoriesPage } from "./pages/ProductsPage";
 import { ProductDetailPage } from "./pages/ProductDetailPage";
 import { BundleDetailPage, BundlesPage } from "./pages/BundlesPage";
 import { LandingPage } from "./pages/LandingPage";
+import { DepartmentDetailPage, DepartmentsPage } from "./pages/DepartmentPages";
 import { WarehousesPage } from "./pages/WarehousesPage";
 import { OpeningStockIndexPage, OpeningStockPage } from "./pages/OpeningStockPage";
 import { AdjustmentsPage, SkuStockPage, StockPage } from "./pages/StockPages";
@@ -79,6 +80,8 @@ function Routed() {
         <Route path="business" element={<BusinessProfilePage />} />
         <Route path="members" element={<MembersPage />} />
         <Route path="roles" element={<RolesPage />} />
+        <Route path="departments" element={<DepartmentsPage />} />
+        <Route path="departments/:departmentId" element={<DepartmentDetailPage />} />
         <Route path="audit" element={<AuditLogPage />} />
         <Route path="warehouses" element={<WarehousesPage />} />
         <Route path="warehouses/:warehouseId/opening-stock" element={<OpeningStockPage />} />

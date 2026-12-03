@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, ROLE_LABELS } from "../api";
 import { useSession } from "../session";
-import { BASE, initials } from "../ui";
+import { BASE, initials, NoticeHost } from "../ui";
 import bellIcon from "../assets/figma/bell.svg";
 import switchIcon from "../assets/figma/switch.svg";
 import gridIcon from "../assets/figma/grid.svg";
@@ -64,7 +64,7 @@ export function AppLayout() {
       label: "Shop & người dùng",
       children: [
         { to: "/app/members", label: "Nhân viên", show: can("MEMBER_INVITE") || can("MEMBER_MANAGE") },
-        { label: "Bộ phận" },
+        { to: "/app/departments", label: "Bộ phận", show: can("MEMBER_MANAGE") || can("MEMBER_INVITE") },
         { to: "/app/roles", label: isOwner ? "Vai trò & quyền" : "Quyền của tôi" },
         { to: "/app/business", label: "Thông tin shop" },
         { to: "/app/warehouses", label: "Kho hàng", show: can("STOCK_VIEW") },
@@ -201,6 +201,7 @@ export function AppLayout() {
       <main className="content">
         <Outlet />
       </main>
+      <NoticeHost />
     </div>
   );
 }

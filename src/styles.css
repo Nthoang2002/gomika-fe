@@ -764,3 +764,41 @@ button.switch:hover:not(:disabled) { border: none; }
 
 .warehouse-list .chip-row { flex-wrap: nowrap; }
 .warehouse-list button.link.sub { display: block; margin-left: auto; padding: 0; font-size: 12px; font-weight: 500; }
+
+/* Keep navigation, controls and wide data usable on smaller screens. */
+@media (max-width: 760px) {
+  .shell { min-width: 0; }
+  .content { width: 100%; padding-block: 20px; border-radius: 16px 16px 0 0; }
+  .sidebar.mobile-open { max-height: 70dvh; overflow-y: auto; }
+  .mobile-nav-toggle, .nav-group > button, .nav-item, .nav-children a { min-height: 44px; }
+  .topbar { position: static; gap: 8px; }
+  .crumbs { min-width: 0; overflow-wrap: anywhere; }
+  .user-chip { margin-left: auto; }
+  .card.flush, .modal-body { min-width: 0; overflow-x: auto; }
+  .card.flush > table { min-width: 640px; }
+  .table-foot { flex-wrap: wrap; gap: 10px; }
+  .toolbar input.search { max-width: none; }
+  .modal { max-height: calc(100dvh - 24px); }
+  .modal-foot { flex-wrap: wrap; }
+}
+
+@media (max-width: 600px) {
+  .landing-nav { flex-wrap: wrap; gap: 10px; padding-block: 12px; }
+  .landing-actions { gap: 6px; }
+  .landing .button { padding-inline: 11px; }
+  .landing-hero { gap: 16px; padding-top: 24px; padding-bottom: 32px; }
+  .hero-copy h1 { font-size: clamp(32px, 9vw, 44px); }
+  .hero-buttons { flex-wrap: wrap; }
+  .hero-visual { height: 310px; overflow: hidden; }
+  .mock-app { left: 0; right: 28px; grid-template-columns: 82px minmax(0, 1fr); }
+  .mock-side { padding-inline: 4px; }
+  .mock-status { right: 0; top: 180px; width: 150px; }
+  .feature-grid { grid-template-columns: 1fr; }
+  .landing-section { padding-block: 36px; }
+  .landing-section h2 { font-size: 28px; }
+}
+
+/* "Tính năng đang phát triển" toast and banner */
+.toast { position: fixed; z-index: 100; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 12px; background: var(--heading); color: #fff; font-size: 14px; box-shadow: 0 12px 30px rgba(12, 43, 33, 0.25); }
+.toast-dot { width: 8px; height: 8px; border-radius: 50%; background: #f5b83d; }
+.preview-banner { margin-bottom: 16px; padding: 10px 14px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); font-size: 13px; }
