@@ -838,3 +838,6 @@ button.switch:hover:not(:disabled) { border: none; }
   .channel-toolbar input { max-width: none; width: 100%; }
   .channel-grid { grid-template-columns: 1fr; }
 }
+.dropzone { display: grid; justify-items: center; gap: 8px; margin-top: 12px; padding: 32px 16px; border: 1.5px dashed #c9d6cf; border-radius: 12px; background: #f8fbf9; text-align: center; }
+.dropzone.over { border-color: var(--primary); background: var(--primary-soft); }
+.dropzone .row { flex-wrap: wrap; justify-content: center; }
