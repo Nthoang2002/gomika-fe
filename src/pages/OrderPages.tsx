@@ -861,7 +861,7 @@ export function OrderDetailPage() {
             </div>
           )}
           <div className="money-box">
-            <span>Đã trả trước</span>
+            <span>Phải trả trước (theo đơn)</span>
             <span>{money(o.prepaid)}</span>
           </div>
         </section>

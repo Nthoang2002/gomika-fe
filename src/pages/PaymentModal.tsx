@@ -111,7 +111,7 @@ export function PaymentModal({
           Ghi chú
           <input value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
         </label>
-        <label className="check" style={{ gridColumn: "1 / -1" }}>
+        <label className="checkbox" style={{ gridColumn: "1 / -1" }}>
           <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
           {refund
             ? "Tôi đã chuyển trả số tiền này cho khách."

@@ -170,11 +170,11 @@ function SettingsCard({ site, canEdit, onSaved }: { site: WebsiteSettings | null
         </label>
         <div style={{ display: "grid", gap: 6 }}>
           <span>Thanh toán</span>
-          <label className="check">
+          <label className="checkbox">
             <input type="checkbox" checked={form.codEnabled} disabled={!canEdit} onChange={(e) => set("codEnabled", e.target.checked)} />
             Thanh toán khi nhận hàng (COD)
           </label>
-          <label className="check">
+          <label className="checkbox">
             <input type="checkbox" checked={form.bankTransferEnabled} disabled={!canEdit} onChange={(e) => set("bankTransferEnabled", e.target.checked)} />
             Chuyển khoản (shop tự xác nhận khi thấy tiền về)
           </label>
@@ -193,7 +193,7 @@ function SettingsCard({ site, canEdit, onSaved }: { site: WebsiteSettings | null
             />
           </label>
         )}
-        <label className="check" style={{ gridColumn: "1 / -1" }}>
+        <label className="checkbox" style={{ gridColumn: "1 / -1" }}>
           <input type="checkbox" checked={form.enabled} disabled={!canEdit} onChange={(e) => set("enabled", e.target.checked)} />
           Bật website (khách xem được sản phẩm đã xuất bản và đặt hàng)
         </label>
