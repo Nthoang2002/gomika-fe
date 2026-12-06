@@ -5,7 +5,7 @@ import { errorMessage, useSession } from "../session";
 import type { Order, OrderStatus, OrderSummary, PaymentKind } from "../types";
 import { BASE, CARRIERS, dateTime, money, PAYMENT_CHANNEL, PAYMENT_SHORT, shortDateTime, useAction, useLoad } from "../ui";
 import { PaymentModal } from "../pages/PaymentModal";
-import { DS, Drawer, Head, Loading, loadOrders, Msg, needsRefund, NoWebsite, Pages, payment, Pill, processing, Stat, useWebsite } from "./kit";
+import { Drawer, Head, Loading, loadOrders, Msg, needsRefund, NoWebsite, Pages, payment, Pill, processing, Stat, useWebsite } from "./kit";
 
 type Filter = "" | "pending" | "awaiting" | "shipping" | "done" | "cancelled" | "refund";
 

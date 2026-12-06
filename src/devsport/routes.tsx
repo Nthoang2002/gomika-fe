@@ -4,6 +4,7 @@ import { DsOverview } from "./DsOverview";
 import { DsCategories, DsProductDetail, DsProducts, DsStock } from "./DsProducts";
 import { DsPublish, DsPublishPick } from "./DsPublish";
 import { DsOrders } from "./DsOrders";
+import { DsBanners, DsBestSellers, DsFeaturedCategories, DsFlashSale, DsPosts, DsSeo } from "./DsWebsite";
 
 export { DsLogin } from "./DsLogin";
 
@@ -20,6 +21,12 @@ export function DevSportRoutes() {
         <Route path="categories" element={<DsCategories />} />
         <Route path="stock" element={<DsStock />} />
         <Route path="orders" element={<DsOrders />} />
+        <Route path="banners" element={<DsBanners />} />
+        <Route path="featured-categories" element={<DsFeaturedCategories />} />
+        <Route path="flash-sale" element={<DsFlashSale />} />
+        <Route path="best-sellers" element={<DsBestSellers />} />
+        <Route path="posts" element={<DsPosts />} />
+        <Route path="seo" element={<DsSeo />} />
         <Route path="*" element={<Navigate to="/devsport" replace />} />
       </Route>
     </Routes>
