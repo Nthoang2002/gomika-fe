@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { DsLayout } from "./DsLayout";
 import { DsOverview } from "./DsOverview";
+import { DsCategories, DsProductDetail, DsProducts, DsStock } from "./DsProducts";
+import { DsPublish, DsPublishPick } from "./DsPublish";
 
 export { DsLogin } from "./DsLogin";
 
@@ -10,6 +12,12 @@ export function DevSportRoutes() {
     <Routes>
       <Route element={<DsLayout />}>
         <Route index element={<DsOverview />} />
+        <Route path="products" element={<DsProducts />} />
+        <Route path="products/:productId" element={<DsProductDetail />} />
+        <Route path="products/:productId/publish" element={<DsPublish />} />
+        <Route path="publish" element={<DsPublishPick />} />
+        <Route path="categories" element={<DsCategories />} />
+        <Route path="stock" element={<DsStock />} />
         <Route path="*" element={<Navigate to="/devsport" replace />} />
       </Route>
     </Routes>

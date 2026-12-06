@@ -293,3 +293,68 @@ export function compact(value: number) {
   if (Math.abs(value) >= 1_000) return `${Math.round(value / 1_000).toLocaleString("vi-VN")}k`;
   return value.toLocaleString("vi-VN");
 }
+
+/** Footer of a list: "Trang 1 · 248 sản phẩm" and numbered pages as in Figma. */
+export function Pages({
+  page,
+  totalPages,
+  total,
+  unit,
+  onPage,
+}: {
+  page: number;
+  totalPages: number;
+  total: number;
+  unit: string;
+  onPage: (page: number) => void;
+}) {
+  const shown: (number | "…")[] = [];
+  for (let i = 0; i < totalPages; i++) {
+    if (i === 0 || i === totalPages - 1 || Math.abs(i - page) <= 1) shown.push(i);
+    else if (shown[shown.length - 1] !== "…") shown.push("…");
+  }
+  return (
+    <div className="ds-foot">
+      <span>
+        {totalPages > 1 ? `Trang ${page + 1} · ` : ""}
+        {total.toLocaleString("vi-VN")} {unit}
+      </span>
+      {totalPages > 1 && (
+        <span className="row" role="navigation" aria-label="Phân trang">
+          <button type="button" disabled={page === 0} onClick={() => onPage(page - 1)} aria-label="Trang trước">
+            ‹
+          </button>
+          {shown.map((p, i) =>
+            p === "…" ? (
+              <span key={`e${i}`} style={{ alignSelf: "center" }}>
+                …
+              </span>
+            ) : (
+              <button type="button" key={p} className={p === page ? "primary" : ""} onClick={() => onPage(p)} aria-current={p === page ? "page" : undefined}>
+                {p + 1}
+              </button>
+            ),
+          )}
+          <button type="button" disabled={page + 1 >= totalPages} onClick={() => onPage(page + 1)} aria-label="Trang sau">
+            ›
+          </button>
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function Thumb({ src }: { src: string | null | undefined }) {
+  return src ? <img className="ds-thumb" src={src} alt="" loading="lazy" /> : <span className="ds-thumb"><Icon name="image" size={16} /></span>;
+}
+
+/** kebab-case path as the storefront builds it (đ → d, accents removed). */
+export function slugify(text: string) {
+  return text
+    .toLowerCase()
+    .replace(/đ/g, "d")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
