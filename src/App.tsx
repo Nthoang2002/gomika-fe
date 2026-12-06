@@ -30,14 +30,15 @@ import { ChannelProductPullPage, ProductImportPage } from "./pages/ProductImport
 import { ProductLinkPage } from "./pages/ProductLinkPage";
 import { CostsPage, PaymentsPage, ReportsPage, SettlementPage } from "./pages/FinancePages";
 import { WebsitePage } from "./pages/WebsitePage";
+import { DevSportRoutes, DsLogin } from "./devsport/routes";
 
-function RequireLogin({ children }: { children: ReactNode }) {
+function RequireLogin({ children, to = "/login" }: { children: ReactNode; to?: string }) {
   const { me, loading } = useSession();
   const location = useLocation();
   if (loading) return <div className="center muted">Đang tải…</div>;
   if (!me) {
     const next = encodeURIComponent(location.pathname + location.search);
-    return <Navigate to={`/login?next=${next}`} replace />;
+    return <Navigate to={`${to}?next=${next}`} replace />;
   }
   return <>{children}</>;
 }
@@ -124,6 +125,17 @@ function Routed() {
         <Route path="costs" element={<CostsPage />} />
         <Route path="reports" element={<ReportsPage />} />
       </Route>
+      <Route path="/devsport/login" element={<DsLogin />} />
+      <Route
+        path="/devsport/*"
+        element={
+          <RequireLogin to="/devsport/login">
+            <RequireBusiness>
+              <DevSportRoutes />
+            </RequireBusiness>
+          </RequireLogin>
+        }
+      />
       <Route path="*" element={<Navigate to="/app" replace />} />
     </Routes>
   );

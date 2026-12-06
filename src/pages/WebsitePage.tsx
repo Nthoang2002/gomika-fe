@@ -14,6 +14,7 @@ export interface WebsiteSettings {
   warehouseId: string | null;
   warehouseName: string | null;
   warehouseCountingStock: boolean;
+  channelAccountId: string | null;
   shippingFee: number;
   freeShippingFrom: number | null;
   codEnabled: boolean;
