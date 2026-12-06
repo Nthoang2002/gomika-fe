@@ -334,7 +334,7 @@ function OrderDrawer({ orderId, onClose, onChanged }: { orderId: string; onClose
           {cancelling && (
             <form className="ds-form ds-card" style={{ marginTop: 16 }} onSubmit={cancel}>
               <label>
-                Lý do hủy <span className="req">*</span>
+                <span className="lab">Lý do hủy <span className="req">*</span></span>
                 <input value={reason} onChange={(e) => setReason(e.target.value)} required maxLength={500} autoFocus placeholder="Ví dụ: khách đổi ý" />
               </label>
               <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>

@@ -280,11 +280,11 @@ function ProductDrawer({
       <form id="ds-product-form" className="ds-form" onSubmit={submit}>
         <Msg message={message} />
         <label>
-          Tên sản phẩm <span className="req">*</span>
+          <span className="lab">Tên sản phẩm <span className="req">*</span></span>
           <input value={form.name} onChange={set("name")} placeholder="Nhập tên sản phẩm" required maxLength={255} autoFocus />
         </label>
         <label>
-          Danh mục <span className="req">*</span>
+          <span className="lab">Danh mục <span className="req">*</span></span>
           <input list="ds-categories" value={form.category} onChange={set("category")} placeholder="Chọn hoặc gõ danh mục mới" required maxLength={100} />
           <datalist id="ds-categories">
             {categories.map((c) => (
@@ -293,7 +293,7 @@ function ProductDrawer({
           </datalist>
         </label>
         <label>
-          Brand <span className="req">*</span>
+          <span className="lab">Brand <span className="req">*</span></span>
           <input list="ds-brands" value={form.brand} onChange={set("brand")} placeholder="Chọn brand" required maxLength={100} />
           <datalist id="ds-brands">
             {(brands.data ?? []).map((b) => (
@@ -867,7 +867,7 @@ export function DsStock() {
                 {list.data.items.map((r, i) => (
                   <tr key={r.skuId}>
                     <td className="stt">{page * 20 + i + 1}</td>
-                    <td>
+                    <td className="minw">
                       {r.productId ? (
                         <Link className="strong" to={`${DS}/products/${r.productId}`}>
                           {r.skuCode}

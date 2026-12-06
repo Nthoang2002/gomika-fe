@@ -150,13 +150,12 @@ export function DsPublish() {
             </div>
             <div className="ds-form">
               <label>
-                Tên sản phẩm trên web <span className="req">*</span>
+                <span className="lab">Tên sản phẩm trên web <span className="req">*</span></span>
                 <input value={form.title} onChange={set("title")} maxLength={255} disabled={!canEdit} />
                 <span className="hint">Đường dẫn: {site.data ? `${site.data.code} ·` : ""} /san-pham/{slug}</span>
               </label>
               <label>
-                Mô tả ngắn <span className="req">*</span>
-                <span className="counter">{form.shortDescription.length}/500</span>
+                <span className="lab">Mô tả ngắn <span className="req">*</span> <span className="counter">{form.shortDescription.length}/500</span></span>
                 <textarea rows={3} value={form.shortDescription} onChange={set("shortDescription")} maxLength={500} disabled={!canEdit} placeholder="Một hai câu nổi bật về sản phẩm" />
               </label>
               <label>
@@ -215,11 +214,11 @@ export function DsPublish() {
                   <input value={form.slug} onChange={set("slug")} maxLength={160} pattern="^$|^[a-z0-9]+(-[a-z0-9]+)*$" placeholder={slugify(form.title || p.name)} disabled={!canEdit} />
                 </label>
                 <label>
-                  Tiêu đề SEO <span className="counter">{form.seoTitle.length}/255</span>
+                  <span className="lab">Tiêu đề SEO <span className="counter">{form.seoTitle.length}/255</span></span>
                   <input value={form.seoTitle} onChange={set("seoTitle")} maxLength={255} placeholder={form.title} disabled={!canEdit} />
                 </label>
                 <label>
-                  Mô tả SEO <span className="counter">{form.seoDescription.length}/320</span>
+                  <span className="lab">Mô tả SEO <span className="counter">{form.seoDescription.length}/320</span></span>
                   <textarea rows={3} value={form.seoDescription} onChange={set("seoDescription")} maxLength={320} placeholder={form.shortDescription} disabled={!canEdit} />
                 </label>
                 <div className="ds-google">

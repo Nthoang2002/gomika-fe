@@ -42,7 +42,9 @@
 .ds .ds-link { color: #d6e0ee; }
 .ds .ds-link:hover { background: var(--ds-navy-2); }
 .ds .ds-link.active { background: var(--ds-blue); color: #fff; font-weight: 600; }
-.ds-link .soon-dot { margin-left: auto; font-size: 10px; color: #8ea2c2; border: 1px solid #36507a; border-radius: 999px; padding: 0 6px; line-height: 16px; }
+.ds-link { white-space: nowrap; }
+.ds-link .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ds-link .soon-dot { margin-left: auto; flex-shrink: 0; font-size: 9.5px; color: #8ea2c2; border: 1px solid #36507a; border-radius: 999px; padding: 0 6px; line-height: 16px; }
 .ds-link.active .soon-dot { color: #dbe7ff; border-color: #8fb0f5; }
 .ds-side-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid #1c3459; display: grid; gap: 2px; }
 .ds-side-foot button { justify-content: flex-start; background: none; border: none; color: #f2a3a3; }
@@ -96,6 +98,7 @@
 
 .ds-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .ds table { font-size: 13px; }
+.ds td.minw { min-width: 160px; }
 .ds th { background: #f7f9fc; color: #475569; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.3px; font-weight: 700; border-bottom: 1px solid var(--ds-border); }
 .ds td { border-bottom: 1px solid #eef2f6; padding: 11px 14px; }
 .ds td .sub { color: var(--ds-muted); font-size: 12px; margin-top: 2px; }
@@ -146,7 +149,9 @@
 .ds-form label { margin: 0; font-size: 13px; font-weight: 600; color: #334155; }
 .ds-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ds-form .hint { font-weight: 400; color: var(--ds-muted); font-size: 12px; }
-.ds-form .counter { float: right; font-weight: 400; color: var(--ds-muted); font-size: 12px; }
+.ds-form .lab { display: flex; align-items: baseline; gap: 4px; }
+.ds-form .req { color: var(--ds-red); }
+.ds-form .counter { margin-left: auto; font-weight: 400; color: var(--ds-muted); font-size: 12px; }
 
 /* ---- drawer (04 Thêm sản phẩm, 10 Chi tiết đơn) ---- */
 .ds-drawer-back { position: fixed; inset: 0; z-index: 60; background: rgba(11, 31, 58, 0.42); display: flex; justify-content: flex-end; }
@@ -209,7 +214,7 @@
 
 /* ---- login (01) ---- */
 .ds-login { min-height: 100dvh; display: grid; grid-template-columns: 1fr 1fr; background: var(--ds-bg); }
-.ds-login-art { background: #08152b; display: grid; place-items: center; padding: 40px; }
+.ds-login-art { background: #01112b; display: grid; place-items: center; padding: 40px; }
 .ds-login-art img { width: min(420px, 90%); height: auto; display: block; }
 .ds-login-panel { background: #fff; display: grid; place-items: center; padding: 40px 24px; }
 .ds-login-box { width: min(360px, 100%); display: grid; gap: 14px; }
@@ -256,6 +261,7 @@
   .ds-gallery .thumbs { grid-template-columns: repeat(4, 56px); order: 2; }
 }
 @media (max-width: 420px) {
-  .ds-stats { grid-template-columns: 1fr; }
+  .ds-stat { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .ds-stat .ico { width: 30px; height: 30px; border-radius: 8px; }
 }
 .ds .modal-backdrop { z-index: 80; }

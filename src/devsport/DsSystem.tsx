@@ -186,7 +186,7 @@ function InviteDrawer({ onClose, onDone }: { onClose: () => void; onDone: (text:
           Người được mời nhận email, tạo hoặc dùng tài khoản Gomika sẵn có để vào cửa hàng.
         </p>
         <label>
-          Email <span className="req">*</span>
+          <span className="lab">Email <span className="req">*</span></span>
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
         </label>
         <label>

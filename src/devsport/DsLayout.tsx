@@ -104,7 +104,7 @@ export function DsLayout() {
                 </div>
                 {items.map((item) => (
                   <NavLink key={item.to} to={item.to} className="ds-link">
-                    {item.label}
+                    <span className="lbl">{item.label}</span>
                     {item.soon && <span className="soon-dot">Sắp có</span>}
                   </NavLink>
                 ))}

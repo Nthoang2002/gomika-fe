@@ -61,7 +61,7 @@ export function BusinessSelectPage() {
     try {
       await api.post(`/api/businesses/${businessId}/activate`);
       await refreshBusiness();
-      navigate(next.startsWith("/app") ? next : "/app");
+      navigate(next.startsWith("/app") || next.startsWith("/devsport") ? next : "/app");
     } catch (e) {
       setError(errorMessage(e));
     }
