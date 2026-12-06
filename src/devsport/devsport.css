@@ -258,3 +258,4 @@
 @media (max-width: 420px) {
   .ds-stats { grid-template-columns: 1fr; }
 }
+.ds .modal-backdrop { z-index: 80; }
