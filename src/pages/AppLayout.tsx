@@ -78,6 +78,7 @@ export function AppLayout() {
       children: [
         { to: "/app/channels", label: "Kết nối kênh", show: can("CHANNEL_VIEW") },
         { to: "/app/website", label: "Website bán hàng", show: can("PRODUCT_VIEW") },
+        { to: "/devsport", label: "Quản trị website (DevSport)", show: can("PRODUCT_VIEW") },
         { to: "/app/sync", label: "Theo dõi đồng bộ", show: can("CHANNEL_VIEW") },
       ],
     },
