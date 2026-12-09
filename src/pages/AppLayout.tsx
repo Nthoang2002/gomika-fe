@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, ROLE_LABELS } from "../api";
 import { useSession } from "../session";
-import { BASE, initials } from "../ui";
+import { BASE, initials, NoticeHost } from "../ui";
 import bellIcon from "../assets/figma/bell.svg";
 import switchIcon from "../assets/figma/switch.svg";
 import gridIcon from "../assets/figma/grid.svg";
@@ -15,6 +15,7 @@ import boxIcon from "../assets/figma/box.svg";
 import walletIcon from "../assets/figma/wallet.svg";
 import logoutIcon from "../assets/figma/logout.svg";
 import chevronIcon from "../assets/figma/chevron.svg";
+import { DEVSPORT_ADMIN_PREVIEW } from "../devsport/flag";
 
 const navIcons = { store: storeIcon, share: shareIcon, tag: tagIcon, clipboard: clipboardIcon, box: boxIcon, wallet: walletIcon };
 
@@ -64,7 +65,7 @@ export function AppLayout() {
       label: "Shop & người dùng",
       children: [
         { to: "/app/members", label: "Nhân viên", show: can("MEMBER_INVITE") || can("MEMBER_MANAGE") },
-        { label: "Bộ phận" },
+        { to: "/app/departments", label: "Bộ phận", show: can("MEMBER_MANAGE") || can("MEMBER_INVITE") },
         { to: "/app/roles", label: isOwner ? "Vai trò & quyền" : "Quyền của tôi" },
         { to: "/app/business", label: "Thông tin shop" },
         { to: "/app/warehouses", label: "Kho hàng", show: can("STOCK_VIEW") },
@@ -76,8 +77,10 @@ export function AppLayout() {
       icon: "share",
       label: "Kênh bán",
       children: [
-        { to: "/app/channels", label: "Kênh bán hàng", show: can("CHANNEL_VIEW") },
-        { label: "Theo dõi đồng bộ" },
+        { to: "/app/channels", label: "Kết nối kênh", show: can("CHANNEL_VIEW") },
+        { to: "/app/website", label: "Website bán hàng", show: can("PRODUCT_VIEW") },
+        { to: "/devsport", label: "Quản trị website (DevSport)", show: DEVSPORT_ADMIN_PREVIEW && can("PRODUCT_VIEW") },
+        { to: "/app/sync", label: "Theo dõi đồng bộ", show: can("CHANNEL_VIEW") },
       ],
     },
     {
@@ -88,7 +91,7 @@ export function AppLayout() {
         { to: "/app/products", label: "Sản phẩm", show: can("PRODUCT_VIEW") },
         { to: "/app/categories", label: "Danh mục", show: can("PRODUCT_VIEW") },
         { to: "/app/suppliers", label: "Nhà cung cấp", show: can("STOCK_VIEW") },
-        { label: "Liên kết sản phẩm" },
+        { to: "/app/product-links", label: "Liên kết sản phẩm", show: can("PRODUCT_VIEW") },
         { to: "/app/bundles", label: "SKU gói", show: can("PRODUCT_VIEW") },
       ],
     },
@@ -119,7 +122,12 @@ export function AppLayout() {
       key: "money",
       icon: "wallet",
       label: "Tiền & báo cáo",
-      children: [{ label: "Doanh thu" }, { label: "Lợi nhuận" }, { label: "Đối soát COD" }],
+      children: [
+        { to: "/app/payments", label: "Thanh toán khách", show: can("ORDER_VIEW") },
+        { to: "/app/settlements", label: "Quyết toán & đối soát", show: can("COST_VIEW") },
+        { to: "/app/costs", label: "Chi phí & quảng cáo", show: can("COST_VIEW") },
+        { to: "/app/reports", label: "Báo cáo", show: can("ORDER_VIEW") },
+      ],
     },
   ];
 
@@ -201,6 +209,7 @@ export function AppLayout() {
       <main className="content">
         <Outlet />
       </main>
+      <NoticeHost />
     </div>
   );
 }

@@ -22,6 +22,7 @@ import type {
   Sku,
   SkuStock,
   WarehouseDetail,
+  PaymentKind,
 } from "../types";
 import {
   Alert,
@@ -56,11 +57,12 @@ import {
   useAction,
   useLoad,
 } from "../ui";
+import { PaymentHistory, PaymentModal } from "./PaymentModal";
 
 const TABS: (OrderStatus | "")[] = ["", "PENDING", "SHIPPING", "DELIVERED", "COMPLETED", "RETURNING", "RETURNED", "CANCELLED"];
 
 function PaymentBadge({ status }: { status: PaymentStatus }) {
-  return <Badge tone={status === "PAID" ? "green" : status === "DEPOSIT_RECEIVED" ? "teal" : "gray"}>{PAYMENT_STATUS[status]}</Badge>;
+  return <Badge tone={status === "PAID" ? "green" : status === "DEPOSIT_RECEIVED" ? "teal" : status === "REFUNDED" ? "amber" : "gray"}>{PAYMENT_STATUS[status]}</Badge>;
 }
 
 /** UC-04.1 Danh sách đơn: stat cards, status chips, filters and the order table of the design. */
@@ -70,6 +72,9 @@ export function OrdersPage() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
   const [page, setPage] = useState(0);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkMessage, setBulkMessage] = useState<{ kind: "info" | "error"; text: string } | null>(null);
   const get = (key: string) => params.get(key) ?? "";
   const status = get("status") as OrderStatus | "";
   const counts = useLoad(() => api.get<OrderCounts>(`${BASE}/orders/counts`), []);
@@ -104,6 +109,44 @@ export function OrdersPage() {
   const pageSum = items.reduce((s, o) => s + o.total, 0);
   const pageCod = items.reduce((s, o) => s + o.codAmount, 0);
   const onePage = (list.data?.totalPages ?? 1) <= 1;
+  const manage = can("ORDER_MANUAL_MANAGE");
+  const pickedOrders = items.filter((o) => picked.has(o.orderId));
+  const allPicked = items.length > 0 && pickedOrders.length === items.length;
+
+  useEffect(() => setPicked(new Set()), [params.toString(), page]);
+
+  function toggle(orderId: string) {
+    setPicked((current) => {
+      const next = new Set(current);
+      if (next.has(orderId)) next.delete(orderId);
+      else next.add(orderId);
+      return next;
+    });
+  }
+
+  /** Moves every picked order in `from` to `to`, one request each; reports what failed. */
+  async function bulkStatus(from: OrderStatus, to: OrderStatus, label: string) {
+    const targets = pickedOrders.filter((o) => o.status === from);
+    if (targets.length === 0 || !window.confirm(`${label} ${targets.length} đơn?`)) return;
+    setBulkBusy(true);
+    setBulkMessage(null);
+    const failed: string[] = [];
+    for (const o of targets) {
+      try {
+        await api.post<Order>(`${BASE}/orders/${o.orderId}/status`, { status: to });
+      } catch {
+        failed.push(o.code);
+      }
+    }
+    setBulkBusy(false);
+    setPicked(new Set());
+    setBulkMessage(
+      failed.length
+        ? { kind: "error", text: `${targets.length - failed.length}/${targets.length} đơn đã cập nhật. Lỗi: ${failed.join(", ")}` }
+        : { kind: "info", text: `Đã cập nhật ${targets.length} đơn.` },
+    );
+    void Promise.all([list.reload(), counts.reload()]);
+  }
 
   function exportCsv() {
     downloadCsv(`don-hang-${new Date().toISOString().slice(0, 10)}.csv`, [
@@ -184,12 +227,43 @@ export function OrdersPage() {
           <input type="date" value={get("from")} onChange={(e) => filter("from", e.target.value)} title="Từ ngày" />
           <input type="date" value={get("to")} onChange={(e) => filter("to", e.target.value)} title="Đến ngày" />
         </form>
+        <Alert message={bulkMessage} />
+        {pickedOrders.length > 0 && (
+          <div className="bulk-bar">
+            <span>
+              Đã chọn <b>{pickedOrders.length}</b> đơn
+            </span>
+            <span className="spacer" />
+            <button onClick={() => window.open(`/app/orders/print?ids=${pickedOrders.map((o) => o.orderId).join(",")}`, "_blank")}>In phiếu giao</button>
+            {manage && pickedOrders.some((o) => o.status === "SHIPPING") && (
+              <button disabled={bulkBusy} onClick={() => void bulkStatus("SHIPPING", "DELIVERED", "Đánh dấu đã giao")}>
+                Đã giao ({pickedOrders.filter((o) => o.status === "SHIPPING").length})
+              </button>
+            )}
+            {manage && pickedOrders.some((o) => o.status === "DELIVERED") && (
+              <button className="primary" disabled={bulkBusy} onClick={() => void bulkStatus("DELIVERED", "COMPLETED", "Hoàn tất")}>
+                Hoàn tất ({pickedOrders.filter((o) => o.status === "DELIVERED").length})
+              </button>
+            )}
+            <button className="ghost" disabled={bulkBusy} onClick={() => setPicked(new Set())}>
+              Bỏ chọn
+            </button>
+          </div>
+        )}
         {list.data?.items.length === 0 ? (
           <Empty>Không có đơn nào.</Empty>
         ) : (
           <table>
             <thead>
               <tr>
+                <th className="pick">
+                  <input
+                    type="checkbox"
+                    aria-label="Chọn tất cả đơn trên trang"
+                    checked={allPicked}
+                    onChange={() => setPicked(allPicked ? new Set() : new Set(items.map((o) => o.orderId)))}
+                  />
+                </th>
                 <th className="stt">STT</th>
                 <th>Mã đơn</th>
                 <th>Khách hàng</th>
@@ -206,6 +280,9 @@ export function OrdersPage() {
             <tbody>
               {items.map((o, index) => (
                 <tr key={o.orderId} className="clickable" onClick={() => navigate(`/app/orders/${o.orderId}`)}>
+                  <td className="pick" onClick={(e) => e.stopPropagation()}>
+                    <input type="checkbox" aria-label={`Chọn đơn ${o.code}`} checked={picked.has(o.orderId)} onChange={() => toggle(o.orderId)} />
+                  </td>
                   <td className="stt">{(list.data?.page ?? 0) * (list.data?.size ?? 30) + index + 1}</td>
                   <td>
                     <div className="stack">
@@ -691,9 +768,10 @@ export function OrderDetailPage() {
   const navigate = useNavigate();
   const { can } = useSession();
   const order = useLoad(() => api.get<Order>(`${BASE}/orders/${orderId}`), [orderId]);
-  const { message, busy, run } = useAction();
+  const { message, setMessage, busy, run } = useAction();
   const [dialog, setDialog] = useState<"ship" | "tracking" | "cancel" | "returning" | "receive" | null>(null);
   const [tab, setTab] = useState<"lines" | "history">("lines");
+  const [paying, setPaying] = useState<PaymentKind | null>(null);
   const o = order.data;
   if (order.error) return <div className="alert error">{order.error}</div>;
   if (!o) return <div className="muted">Đang tải…</div>;
@@ -719,6 +797,7 @@ export function OrderDetailPage() {
           </span>
         }
       >
+        <button onClick={() => window.open(`/app/orders/print?ids=${o.orderId}`, "_blank")}>In phiếu giao</button>
         {manage && o.status === "PENDING" && (
           <>
             <button className="danger" onClick={() => setDialog("cancel")}>
@@ -835,26 +914,30 @@ export function OrderDetailPage() {
           <div className="info-row">
             <span>Trạng thái thu</span>
             <span>
-              {manage && o.status !== "CANCELLED" ? (
-                <select
-                  value={o.paymentStatus}
-                  disabled={busy}
-                  style={{ width: "auto", padding: "2px 6px" }}
-                  onChange={(e) => void act(() => api.post<Order>(`${BASE}/orders/${o.orderId}/payment`, { paymentStatus: e.target.value }), "Đã cập nhật thanh toán.")}
-                >
-                  {Object.entries(PAYMENT_STATUS).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                PAYMENT_STATUS[o.paymentStatus]
-              )}
+              <PaymentBadge status={o.paymentStatus} />
             </span>
           </div>
+          <div className="info-row">
+            <span>Đã thu</span>
+            <span>{money(o.paidAmount)}</span>
+          </div>
+          {o.total > o.paidAmount && o.status !== "CANCELLED" && (
+            <div className="info-row">
+              <span>Còn phải thu</span>
+              <span>{money(o.total - o.paidAmount)}</span>
+            </div>
+          )}
+          <PaymentHistory payments={o.payments ?? []} />
+          {manage && (
+            <div className="row" style={{ marginTop: 8, flexWrap: "wrap", gap: 8 }}>
+              {o.total > o.paidAmount && o.status !== "CANCELLED" && o.status !== "RETURNED" && (
+                <button onClick={() => setPaying("PAYMENT")}>Ghi nhận đã thu</button>
+              )}
+              {o.paidAmount > 0 && <button onClick={() => setPaying("REFUND")}>Ghi hoàn tiền</button>}
+            </div>
+          )}
           <div className="money-box">
-            <span>Đã trả trước</span>
+            <span>Phải trả trước (theo đơn)</span>
             <span>{money(o.prepaid)}</span>
           </div>
         </section>
@@ -1001,6 +1084,18 @@ export function OrderDetailPage() {
           </ul>
         </section>
       )}
+      {paying && (
+        <PaymentModal
+          order={o}
+          kind={paying}
+          onClose={() => setPaying(null)}
+          onSaved={(saved, text) => {
+            order.setData(saved);
+            setPaying(null);
+            setMessage({ kind: "info", text });
+          }}
+        />
+      )}
       {dialog === "ship" && <ShipModal order={o} busy={busy} onClose={() => setDialog(null)} onSubmit={(body) => act(() => api.post<Order>(`${BASE}/orders/${o.orderId}/ship`, body), "Đã bàn giao cho đơn vị vận chuyển.")} />}
       {dialog === "tracking" && (
         <ShipModal order={o} busy={busy} trackingOnly onClose={() => setDialog(null)} onSubmit={(body) => act(() => api.put<Order>(`${BASE}/orders/${o.orderId}/tracking`, body), "Đã cập nhật vận đơn.")} />
@@ -1008,7 +1103,11 @@ export function OrderDetailPage() {
       {dialog === "cancel" && (
         <ReasonModal
           title={`Hủy đơn ${o.code}?`}
-          text="Hàng đang giữ cho đơn được nhả lại kho."
+          text={
+            o.paidAmount > 0
+              ? `Hàng đang giữ cho đơn được nhả lại kho. Shop đã thu ${money(o.paidAmount)} của khách: sau khi hủy cần hoàn tiền và ghi "Ghi hoàn tiền".`
+              : "Hàng đang giữ cho đơn được nhả lại kho."
+          }
           action="Hủy đơn"
           required
           busy={busy}

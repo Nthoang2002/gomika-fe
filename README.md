@@ -16,3 +16,11 @@ Giao diện quản trị Gomika (React 19 + Vite 6 + TypeScript) cho Phase 1: đ
 ## Chạy cả stack bằng Docker
 
 Từ thư mục `gomika/`: `docker compose -f infra/compose.yaml --env-file infra/.env up -d --build` → web http://localhost:8080, backend http://localhost:8081, Mailpit http://localhost:8025. Nginx phục vụ SPA và proxy `/api` sang backend. Nếu `compose.local.yaml` đang chạy, đổi cổng bằng `MAILPIT_UI_PORT`, `WEB_PORT`, `BACKEND_PORT`.
+
+## Màn quản trị DevSport cũ
+
+Các màn `/devsport/*` (thư mục `src/devsport`) là bản sao cũ của DevSport Admin. DevSport dùng repo `devsport-admin-web`, nên các màn này chỉ được gắn khi build với `VITE_DEVSPORT_ADMIN_PREVIEW=true`. Mặc định chúng bị ẩn khỏi menu và router.
+
+## nginx
+
+`nginx.conf` cho upload tối đa 6 MB (ảnh website tối đa 5 MB), thêm header bảo mật và cache lâu cho `/assets/*` (tên file có hash), không cache `index.html`.

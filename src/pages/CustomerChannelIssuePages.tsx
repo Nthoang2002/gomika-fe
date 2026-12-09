@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import { useSession } from "../session";
-import type { Channel, ChannelType, Customer, Issue, IssueType, Page, WarehouseDetail } from "../types";
-import { Alert, Badge, BASE, CHANNEL_LABELS, dateTime, Empty, ISSUE_TYPES, Modal, PageHead, Pager, query, Segmented, useAction, useLoad } from "../ui";
+import type { Channel, ChannelType, Customer, CustomerDetail, Issue, IssueType, Page, WarehouseDetail } from "../types";
+import { Alert, Badge, BASE, CHANNEL_LABELS, dateTime, Empty, ISSUE_TYPES, Modal, money, num, OrderStatusBadge, PageHead, Pager, query, Segmented, shortDateTime, StatCard, useAction, useLoad } from "../ui";
 
 /** Customers remembered from manual orders (UC-04.9 step 4). */
 export function CustomersPage() {
@@ -13,7 +13,7 @@ export function CustomersPage() {
   const list = useLoad(() => api.get<Customer[]>(`${BASE}/customers${query({ q: search, limit: 100 })}`), [search]);
   return (
     <div>
-      <PageHead title="Khách hàng" sub="Khách được lưu theo số điện thoại khi tạo đơn tay." />
+      <PageHead title="Khách hàng" sub="Khách được lưu theo số điện thoại khi có đơn (đơn tay và website)." />
       {list.error && <div className="alert error">{list.error}</div>}
       <section className="card flush striped-list">
         <form
@@ -40,7 +40,7 @@ export function CustomersPage() {
             </thead>
             <tbody>
               {(list.data ?? []).map((c) => (
-                <tr key={c.customerId} className="clickable" onClick={() => c.phone && !c.phone.includes("*") && navigate(`/app/orders?q=${encodeURIComponent(c.phone)}`)}>
+                <tr key={c.customerId} className="clickable" onClick={() => navigate(`/app/customers/${c.customerId}`)}>
                   <td className="strong">{c.name ?? <span className="muted">Chưa có tên</span>}</td>
                   <td className="mono">{c.phone}</td>
                   <td>{[c.addressLine, c.ward, c.district, c.province].filter(Boolean).join(", ") || <span className="muted">—</span>}</td>
@@ -56,90 +56,9 @@ export function CustomersPage() {
   );
 }
 
-const DECLARABLE: ChannelType[] = ["FACEBOOK_PAGE", "ZALO"];
+export const DECLARABLE: ChannelType[] = ["FACEBOOK_PAGE", "ZALO"];
 
-/** Screens 20–23 · Kênh bán: declared Facebook Page and Zalo channels; marketplaces wait for partner apps. */
-export function ChannelsPage() {
-  const { can } = useSession();
-  const canConfigure = can("CHANNEL_CONFIGURE");
-  const channels = useLoad(() => api.get<Channel[]>(`${BASE}/channel-accounts`), []);
-  const warehouses = useLoad(() => (can("STOCK_VIEW") ? api.get<WarehouseDetail[]>(`${BASE}/inventory/warehouses`) : Promise.resolve([] as WarehouseDetail[])), []);
-  const [editing, setEditing] = useState<Channel | "new" | null>(null);
-  const warehouseName = (id: string | null) => warehouses.data?.find((w) => w.warehouseId === id)?.name ?? "—";
-
-  return (
-    <div>
-      <PageHead title="Kênh bán" sub="Kênh mà đơn hàng đến từ đó. Đơn từ Facebook, Zalo và bán trực tiếp được tạo tay.">
-        {canConfigure && (
-          <button className="primary" onClick={() => setEditing("new")}>
-            + Khai báo kênh
-          </button>
-        )}
-      </PageHead>
-      {channels.error && <div className="alert error">{channels.error}</div>}
-      <div className="stats">
-        {(["SHOPEE", "TIKTOK_SHOP"] as ChannelType[]).map((type) => (
-          <div className="stat" key={type}>
-            <div className="row-between">
-              <strong>{CHANNEL_LABELS[type]}</strong>
-              <Badge tone="amber">Sắp có</Badge>
-            </div>
-            <div className="hint" style={{ marginTop: 6 }}>
-              Kết nối tự động đồng bộ đơn và tồn kho; đang chờ ứng dụng đối tác được duyệt.
-            </div>
-          </div>
-        ))}
-      </div>
-      <section className="card flush striped-list">
-        <table>
-          <thead>
-            <tr>
-              <th style={{ width: 48 }}>STT</th>
-              <th>Kênh</th>
-              <th>Loại</th>
-              <th>Kho mặc định</th>
-              <th>Trạng thái</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {(channels.data ?? []).map((c, index) => (
-              <tr key={c.channelAccountId} className={c.status !== "ACTIVE" ? "inactive" : ""}>
-                <td className="muted">{index + 1}</td>
-                <td className="strong">{c.name}</td>
-                <td>
-                  <Badge tone="blue">{CHANNEL_LABELS[c.channelType]}</Badge>
-                </td>
-                <td>{warehouseName(c.defaultWarehouseId)}</td>
-                <td>{c.status === "ACTIVE" ? <Badge tone="green">Đang dùng</Badge> : <Badge>Ngừng</Badge>}</td>
-                <td className="actions">
-                  {canConfigure && c.channelType !== "SHOPEE" && c.channelType !== "TIKTOK_SHOP" && (
-                    <button className="link" onClick={() => setEditing(c)}>
-                      Sửa
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-      {editing && (
-        <ChannelForm
-          channel={editing === "new" ? null : editing}
-          warehouses={(warehouses.data ?? []).filter((w) => w.status === "ACTIVE")}
-          onClose={() => setEditing(null)}
-          onSaved={async () => {
-            setEditing(null);
-            await channels.reload();
-          }}
-        />
-      )}
-    </div>
-  );
-}
-
-function ChannelForm({
+export function ChannelForm({
   channel,
   warehouses,
   onClose,
@@ -341,6 +260,149 @@ function CloseIssueModal({ ignore, busy, onClose, onSubmit }: { ignore: boolean;
         {ignore ? "Lý do *" : "Ghi chú"}
         <textarea rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
+    </Modal>
+  );
+}
+
+/** Customer detail: contact, note, total spent, latest orders; staff with contact access edit it. */
+export function CustomerDetailPage() {
+  const { customerId } = useParams();
+  const navigate = useNavigate();
+  const { can } = useSession();
+  const detail = useLoad(() => api.get<CustomerDetail>(`${BASE}/customers/${customerId}`), [customerId]);
+  const [editing, setEditing] = useState(false);
+  const c = detail.data;
+  if (detail.error) return <div className="alert error">{detail.error}</div>;
+  if (!c) return <div className="muted">Đang tải…</div>;
+  const canEdit = can("ORDER_MANUAL_MANAGE") && can("BUYER_CONTACT_VIEW");
+  const address = [c.addressLine, c.ward, c.district, c.province].filter(Boolean).join(", ");
+  return (
+    <div>
+      <Link className="back" to="/app/customers">
+        ← Khách hàng
+      </Link>
+      <PageHead title={c.name ?? "Chưa có tên"} sub={<span className="mono">{c.phone}</span>}>
+        {canEdit && (
+          <button className="primary" onClick={() => setEditing(true)}>
+            Sửa thông tin
+          </button>
+        )}
+      </PageHead>
+      <div className="stats">
+        <StatCard label="Số đơn" value={num(c.orderCount)} />
+        <StatCard label="Tổng chi (trừ đơn hủy/hoàn)" value={money(c.totalSpent)} tone="green" />
+        <StatCard label="Đơn gần nhất" value={c.lastOrderAt ? shortDateTime(c.lastOrderAt) : "—"} />
+      </div>
+      <section className="card">
+        <h2>Thông tin</h2>
+        <p>
+          <span className="muted">Địa chỉ: </span>
+          {address || "—"}
+        </p>
+        <p>
+          <span className="muted">Ghi chú: </span>
+          {c.note ?? "—"}
+        </p>
+        <p className="muted small">Khách từ {dateTime(c.createdAt)}. Sửa ở đây không đổi tên, địa chỉ trên các đơn đã đặt.</p>
+      </section>
+      <section className="card flush striped-list">
+        <div className="list-head">
+          <h2>Đơn gần nhất</h2>
+          <span className="spacer" />
+          {c.phone && !c.phone.includes("*") && <Link to={`/app/orders?q=${encodeURIComponent(c.phone)}`}>Xem tất cả</Link>}
+        </div>
+        {c.recentOrders.length === 0 ? (
+          <Empty>Chưa có đơn.</Empty>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Mã đơn</th>
+                <th>Thời gian</th>
+                <th>Trạng thái</th>
+                <th className="num">Tổng tiền</th>
+              </tr>
+            </thead>
+            <tbody>
+              {c.recentOrders.map((o) => (
+                <tr key={o.orderId} className="clickable" onClick={() => navigate(`/app/orders/${o.orderId}`)}>
+                  <td className="code-link">{o.code}</td>
+                  <td>{shortDateTime(o.orderedAt)}</td>
+                  <td>
+                    <OrderStatusBadge status={o.status} />
+                  </td>
+                  <td className="num strong">{money(o.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+      {editing && <CustomerForm customer={c} onClose={() => setEditing(false)} onSaved={(saved) => { detail.setData(saved); setEditing(false); }} />}
+    </div>
+  );
+}
+
+function CustomerForm({ customer, onClose, onSaved }: { customer: CustomerDetail; onClose: () => void; onSaved: (c: CustomerDetail) => void }) {
+  const { message, busy, run } = useAction();
+  const [form, setForm] = useState({
+    name: customer.name ?? "",
+    province: customer.province ?? "",
+    district: customer.district ?? "",
+    ward: customer.ward ?? "",
+    addressLine: customer.addressLine ?? "",
+    note: customer.note ?? "",
+  });
+  const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    let saved: CustomerDetail | null = null;
+    const ok = await run(async () => {
+      saved = await api.put<CustomerDetail>(`${BASE}/customers/${customer.customerId}`, form);
+    });
+    if (ok && saved) onSaved(saved);
+  }
+  return (
+    <Modal
+      title="Sửa thông tin khách"
+      onClose={onClose}
+      footer={
+        <>
+          <button onClick={onClose}>Hủy</button>
+          <button className="primary" form="customer-form" disabled={busy}>
+            Lưu
+          </button>
+        </>
+      }
+    >
+      <form id="customer-form" onSubmit={submit}>
+        <Alert message={message} />
+        <label>
+          Tên khách *
+          <input required maxLength={150} value={form.name} onChange={set("name")} />
+        </label>
+        <label>
+          Tỉnh / Thành phố
+          <input maxLength={100} value={form.province} onChange={set("province")} />
+        </label>
+        <label>
+          Quận / Huyện
+          <input maxLength={100} value={form.district} onChange={set("district")} />
+        </label>
+        <label>
+          Phường / Xã
+          <input maxLength={100} value={form.ward} onChange={set("ward")} />
+        </label>
+        <label>
+          Số nhà, tên đường
+          <input maxLength={500} value={form.addressLine} onChange={set("addressLine")} />
+        </label>
+        <label>
+          Ghi chú
+          <textarea maxLength={500} rows={3} value={form.note} placeholder="VD: Hay đổi size, chỉ giao buổi chiều" onChange={set("note")} />
+        </label>
+        <p className="muted small">Số điện thoại là mã khách nên không sửa được.</p>
+      </form>
     </Modal>
   );
 }

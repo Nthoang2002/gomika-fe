@@ -215,6 +215,9 @@ export const PERMISSION_LABELS: Record<string, string> = {
   ORDER_MANUAL_MANAGE: "Tạo, sửa, hủy đơn tay; ghi nhận giao hàng",
   RETURN_CONFIRM: "Xác nhận nhận hàng hoàn",
   ISSUE_PROCESS: "Xử lý danh sách cần xử lý",
+  CASH_VOUCHER_VIEW: "Xem phiếu thu/chi",
+  CASH_VOUCHER_CREATE: "Lập phiếu thu/chi",
+  CASH_VOUCHER_VOID: "Hủy phiếu thu/chi",
   COST_VIEW: "Xem giá vốn",
   BUYER_CONTACT_VIEW: "Xem thông tin liên hệ người mua",
 };

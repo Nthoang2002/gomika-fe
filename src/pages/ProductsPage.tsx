@@ -39,9 +39,13 @@ export function ProductsPage() {
     <div>
       <PageHead title="Sản phẩm">
         {can("PRODUCT_MANAGE") && (
-          <button className="primary" onClick={() => setAdding(true)}>
-            + Thêm sản phẩm
-          </button>
+          <>
+            <button onClick={() => navigate("/app/products/from-channel")}>Lấy từ kênh</button>
+            <button onClick={() => navigate("/app/products/import")}>Nhập Excel</button>
+            <button className="primary" onClick={() => setAdding(true)}>
+              + Thêm sản phẩm
+            </button>
+          </>
         )}
       </PageHead>
       {list.error && <div className="alert error">{list.error}</div>}

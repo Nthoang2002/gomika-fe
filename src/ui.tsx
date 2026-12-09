@@ -11,6 +11,7 @@ import type {
   Page,
   PaymentMethod,
   PaymentStatus,
+  PaymentChannel,
   ReceiptStatus,
   Sku,
   StockLevel,
@@ -88,6 +89,14 @@ export const PAYMENT_STATUS: Record<PaymentStatus, string> = {
   UNPAID: "Chưa thanh toán",
   DEPOSIT_RECEIVED: "Đã nhận cọc",
   PAID: "Đã thanh toán",
+  REFUNDED: "Đã hoàn tiền",
+};
+
+export const PAYMENT_CHANNEL: Record<PaymentChannel, string> = {
+  BANK_TRANSFER: "Chuyển khoản",
+  CASH: "Tiền mặt",
+  COD: "Thu hộ COD",
+  OTHER: "Khác",
 };
 
 export const CARRIERS: Record<Carrier, string> = {
@@ -128,6 +137,7 @@ export const ISSUE_TYPES: Record<IssueType, string> = {
   THIEU_GIA_VON: "Thiếu giá vốn",
   HOAN_THIEU_HANG: "Hoàn thiếu hàng",
   HANG_HOAN_QUA_HAN: "Hàng hoàn quá hạn",
+  CAN_HOAN_TIEN: "Cần hoàn tiền",
 };
 
 export const MOVEMENT_TYPES: Record<string, string> = {
@@ -459,3 +469,43 @@ export const PAYMENT_SHORT: Record<PaymentMethod, string> = {
   BANK_TRANSFER: "Chuyển khoản",
   DEPOSIT: "Đã cọc",
 };
+
+const NOTICE_EVENT = "gomika:notice";
+
+/** Buttons whose backend is not built yet call this: a short "Tính năng đang phát triển" toast. */
+export function comingSoon(feature?: string) {
+  window.dispatchEvent(
+    new CustomEvent(NOTICE_EVENT, { detail: feature ? `${feature}: tính năng đang phát triển.` : "Tính năng đang phát triển." }),
+  );
+}
+
+/** Shows the toasts sent by comingSoon(); mounted once in the app shell. */
+export function NoticeHost() {
+  const [text, setText] = useState<string | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    function onNotice(event: Event) {
+      setText((event as CustomEvent<string>).detail);
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setText(null), 3000);
+    }
+    window.addEventListener(NOTICE_EVENT, onNotice);
+    return () => window.removeEventListener(NOTICE_EVENT, onNotice);
+  }, []);
+  if (!text) return null;
+  return (
+    <div className="toast" role="status">
+      <span className="toast-dot" />
+      {text}
+    </div>
+  );
+}
+
+/** Marks a screen whose data is sample data until its backend exists. */
+export function PreviewBanner({ children }: { children?: ReactNode }) {
+  return (
+    <div className="preview-banner">
+      <b>Đang phát triển</b> · {children ?? "Màn hình đã có giao diện; dữ liệu và thao tác sẽ hoạt động khi backend sẵn sàng."}
+    </div>
+  );
+}
