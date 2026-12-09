@@ -31,6 +31,7 @@ import { ProductLinkPage } from "./pages/ProductLinkPage";
 import { CostsPage, PaymentsPage, ReportsPage, SettlementPage } from "./pages/FinancePages";
 import { WebsitePage } from "./pages/WebsitePage";
 import { DevSportRoutes, DsLogin } from "./devsport/routes";
+import { DEVSPORT_ADMIN_PREVIEW } from "./devsport/flag";
 
 function RequireLogin({ children, to = "/login" }: { children: ReactNode; to?: string }) {
   const { me, loading } = useSession();
@@ -125,17 +126,21 @@ function Routed() {
         <Route path="costs" element={<CostsPage />} />
         <Route path="reports" element={<ReportsPage />} />
       </Route>
-      <Route path="/devsport/login" element={<DsLogin />} />
-      <Route
-        path="/devsport/*"
-        element={
-          <RequireLogin to="/devsport/login">
-            <RequireBusiness>
-              <DevSportRoutes />
-            </RequireBusiness>
-          </RequireLogin>
-        }
-      />
+      {DEVSPORT_ADMIN_PREVIEW && (
+        <>
+          <Route path="/devsport/login" element={<DsLogin />} />
+          <Route
+            path="/devsport/*"
+            element={
+              <RequireLogin to="/devsport/login">
+                <RequireBusiness>
+                  <DevSportRoutes />
+                </RequireBusiness>
+              </RequireLogin>
+            }
+          />
+        </>
+      )}
       <Route path="*" element={<Navigate to="/app" replace />} />
     </Routes>
   );
