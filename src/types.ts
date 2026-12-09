@@ -485,3 +485,13 @@ export interface BundleDetail {
   versions: { versionNo: number; createdAt: string; createdByName: string | null; components: string[]; orderLines: number }[];
   orders: { orderId: string; code: string; status: OrderStatus; versionNo: number; quantity: number; lineTotal: number; createdAt: string }[];
 }
+
+export interface CustomerDetail extends CustomerFields {
+  customerId: string;
+  note: string | null;
+  orderCount: number;
+  lastOrderAt: string | null;
+  createdAt: string;
+  totalSpent: number;
+  recentOrders: { orderId: string; code: string; status: OrderStatus; total: number; orderedAt: string }[];
+}

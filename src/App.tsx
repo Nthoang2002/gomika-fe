@@ -25,7 +25,7 @@ import { SuppliersPage } from "./pages/PurchasingPages";
 import { ReceiptFormPage, ReceiptPage, ReceiptsPage } from "./pages/ReceiptPages";
 import { StockCountPage, StockCountsPage } from "./pages/StockCountPages";
 import { OrderDetailPage, OrderFormPage, OrdersPage } from "./pages/OrderPages";
-import { CustomersPage, IssuesPage } from "./pages/CustomerChannelIssuePages";
+import { CustomerDetailPage, CustomersPage, IssuesPage } from "./pages/CustomerChannelIssuePages";
 import { ChannelConnectPage, ChannelDetailPage, ChannelsPage, SyncMonitorPage } from "./pages/ChannelPages";
 import { ChannelProductPullPage, ProductImportPage } from "./pages/ProductImportPages";
 import { ProductLinkPage } from "./pages/ProductLinkPage";
@@ -130,6 +130,7 @@ function Routed() {
         <Route path="orders/:orderId" element={<OrderDetailPage />} />
         <Route path="orders/:orderId/edit" element={<OrderFormPage />} />
         <Route path="customers" element={<CustomersPage />} />
+        <Route path="customers/:customerId" element={<CustomerDetailPage />} />
         <Route path="issues" element={<IssuesPage />} />
         <Route path="payments" element={<PaymentsPage />} />
         <Route path="website" element={<WebsitePage />} />
