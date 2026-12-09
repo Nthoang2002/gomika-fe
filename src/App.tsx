@@ -9,6 +9,7 @@ import { AcceptInvitationPage } from "./pages/AcceptInvitationPage";
 import { AppLayout } from "./pages/AppLayout";
 import { OverviewPage } from "./pages/OverviewPage";
 import { BusinessProfilePage } from "./pages/BusinessProfilePage";
+import { OrderPrintPage } from "./pages/OrderPrintPage";
 import { MembersPage } from "./pages/MembersPage";
 import { RolesPage } from "./pages/RolesPage";
 import { AuditLogPage } from "./pages/AuditLogPage";
@@ -70,6 +71,16 @@ function Routed() {
         element={
           <RequireLogin>
             <BusinessSelectPage />
+          </RequireLogin>
+        }
+      />
+      <Route
+        path="/app/orders/print"
+        element={
+          <RequireLogin>
+            <RequireBusiness>
+              <OrderPrintPage />
+            </RequireBusiness>
           </RequireLogin>
         }
       />
