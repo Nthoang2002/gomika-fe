@@ -42,7 +42,9 @@ export function BusinessSelectPage() {
       ]);
       setBusinesses(list);
       setInvitations(mine);
-      if (list.length === 0) setShowCreate(true);
+      // A first-time user with no shop gets the create form, unless an invitation is waiting:
+      // then the invitation is the next step and the form would cover it.
+      if (list.length === 0 && mine.length === 0) setShowCreate(true);
       const auto = allowAutoOpen && params.get("auto") === "1" && mine.length === 0 && list.length > 0;
       if (auto && (list.length === 1 || list[0].lastAccessedAt)) {
         await open(list[0].businessId, params.get("next") ?? "/app");
@@ -156,7 +158,9 @@ export function BusinessSelectPage() {
           {businesses === null && <p className="muted">Đang tải…</p>}
           {businesses?.length === 0 && (
             <p className="muted">
-              Bạn chưa thuộc cửa hàng nào. Tạo cửa hàng mới, hoặc nhờ chủ cửa hàng gửi lời mời tới email của bạn.
+              {invitations.length > 0
+                ? "Bạn chưa thuộc cửa hàng nào. Chấp nhận lời mời ở trên để vào cửa hàng, hoặc tạo cửa hàng mới của riêng bạn."
+                : "Bạn chưa thuộc cửa hàng nào. Tạo cửa hàng mới, hoặc nhờ chủ cửa hàng gửi lời mời tới email của bạn."}
             </p>
           )}
           {businesses && query && filtered.length === 0 && <p className="muted">Không tìm thấy cửa hàng.</p>}
