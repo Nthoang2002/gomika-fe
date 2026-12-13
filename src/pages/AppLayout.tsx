@@ -15,6 +15,7 @@ import boxIcon from "../assets/figma/box.svg";
 import walletIcon from "../assets/figma/wallet.svg";
 import logoutIcon from "../assets/figma/logout.svg";
 import chevronIcon from "../assets/figma/chevron.svg";
+import { DEVSPORT_ADMIN_PREVIEW } from "../devsport/flag";
 
 const navIcons = { store: storeIcon, share: shareIcon, tag: tagIcon, clipboard: clipboardIcon, box: boxIcon, wallet: walletIcon };
 
@@ -78,7 +79,7 @@ export function AppLayout() {
       children: [
         { to: "/app/channels", label: "Kết nối kênh", show: can("CHANNEL_VIEW") },
         { to: "/app/website", label: "Website bán hàng", show: can("PRODUCT_VIEW") },
-        { to: "/devsport", label: "Quản trị website (DevSport)", show: can("PRODUCT_VIEW") },
+        { to: "/devsport", label: "Quản trị website (DevSport)", show: DEVSPORT_ADMIN_PREVIEW && can("PRODUCT_VIEW") },
         { to: "/app/sync", label: "Theo dõi đồng bộ", show: can("CHANNEL_VIEW") },
       ],
     },

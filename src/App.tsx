@@ -9,6 +9,7 @@ import { AcceptInvitationPage } from "./pages/AcceptInvitationPage";
 import { AppLayout } from "./pages/AppLayout";
 import { OverviewPage } from "./pages/OverviewPage";
 import { BusinessProfilePage } from "./pages/BusinessProfilePage";
+import { OrderPrintPage } from "./pages/OrderPrintPage";
 import { MembersPage } from "./pages/MembersPage";
 import { RolesPage } from "./pages/RolesPage";
 import { AuditLogPage } from "./pages/AuditLogPage";
@@ -24,13 +25,14 @@ import { SuppliersPage } from "./pages/PurchasingPages";
 import { ReceiptFormPage, ReceiptPage, ReceiptsPage } from "./pages/ReceiptPages";
 import { StockCountPage, StockCountsPage } from "./pages/StockCountPages";
 import { OrderDetailPage, OrderFormPage, OrdersPage } from "./pages/OrderPages";
-import { CustomersPage, IssuesPage } from "./pages/CustomerChannelIssuePages";
+import { CustomerDetailPage, CustomersPage, IssuesPage } from "./pages/CustomerChannelIssuePages";
 import { ChannelConnectPage, ChannelDetailPage, ChannelsPage, SyncMonitorPage } from "./pages/ChannelPages";
 import { ChannelProductPullPage, ProductImportPage } from "./pages/ProductImportPages";
 import { ProductLinkPage } from "./pages/ProductLinkPage";
 import { CostsPage, PaymentsPage, ReportsPage, SettlementPage } from "./pages/FinancePages";
 import { WebsitePage } from "./pages/WebsitePage";
 import { DevSportRoutes, DsLogin } from "./devsport/routes";
+import { DEVSPORT_ADMIN_PREVIEW } from "./devsport/flag";
 
 function RequireLogin({ children, to = "/login" }: { children: ReactNode; to?: string }) {
   const { me, loading } = useSession();
@@ -56,19 +58,22 @@ function Routed() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route
-        path="/invitations/accept"
-        element={
-          <RequireLogin>
-            <AcceptInvitationPage />
-          </RequireLogin>
-        }
-      />
+      <Route path="/invitations/accept" element={<AcceptInvitationPage />} />
       <Route
         path="/businesses"
         element={
           <RequireLogin>
             <BusinessSelectPage />
+          </RequireLogin>
+        }
+      />
+      <Route
+        path="/app/orders/print"
+        element={
+          <RequireLogin>
+            <RequireBusiness>
+              <OrderPrintPage />
+            </RequireBusiness>
           </RequireLogin>
         }
       />
@@ -118,6 +123,7 @@ function Routed() {
         <Route path="orders/:orderId" element={<OrderDetailPage />} />
         <Route path="orders/:orderId/edit" element={<OrderFormPage />} />
         <Route path="customers" element={<CustomersPage />} />
+        <Route path="customers/:customerId" element={<CustomerDetailPage />} />
         <Route path="issues" element={<IssuesPage />} />
         <Route path="payments" element={<PaymentsPage />} />
         <Route path="website" element={<WebsitePage />} />
@@ -125,17 +131,21 @@ function Routed() {
         <Route path="costs" element={<CostsPage />} />
         <Route path="reports" element={<ReportsPage />} />
       </Route>
-      <Route path="/devsport/login" element={<DsLogin />} />
-      <Route
-        path="/devsport/*"
-        element={
-          <RequireLogin to="/devsport/login">
-            <RequireBusiness>
-              <DevSportRoutes />
-            </RequireBusiness>
-          </RequireLogin>
-        }
-      />
+      {DEVSPORT_ADMIN_PREVIEW && (
+        <>
+          <Route path="/devsport/login" element={<DsLogin />} />
+          <Route
+            path="/devsport/*"
+            element={
+              <RequireLogin to="/devsport/login">
+                <RequireBusiness>
+                  <DevSportRoutes />
+                </RequireBusiness>
+              </RequireLogin>
+            }
+          />
+        </>
+      )}
       <Route path="*" element={<Navigate to="/app" replace />} />
     </Routes>
   );

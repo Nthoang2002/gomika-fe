@@ -4,14 +4,20 @@ import { api, resetCsrf } from "../api";
 import { errorMessage, useSession } from "../session";
 import { AuthLayout } from "./AuthLayout";
 
+/** Email locked in by an invitation link (`/login?email=…&next=/invitations/…`), else null. */
+export function invitedEmail(params: URLSearchParams) {
+  return params.get("next")?.startsWith("/invitations") ? params.get("email") || null : null;
+}
+
 export function LoginPage() {
-  const [email, setEmail] = useState("");
+  const [params] = useSearchParams();
+  const invited = invitedEmail(params);
+  const [email, setEmail] = useState(invited ?? "");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { refresh } = useSession();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -36,14 +42,19 @@ export function LoginPage() {
   return (
     <AuthLayout search={params.toString()}>
       <form className="auth-form" onSubmit={submit}>
+        {invited && (
+          <div className="alert info">
+            Đăng nhập bằng email được mời <strong>{invited}</strong> để nhận lời mời tham gia cửa hàng.
+          </div>
+        )}
         {error && <div className="alert error">{error}</div>}
-        <label>
+        <label className={invited ? "auth-invite-email" : undefined}>
           Email
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required autoFocus />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} readOnly={!!invited} autoComplete="username" required autoFocus={!invited} />
         </label>
         <label>
           Mật khẩu
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Nhập mật khẩu" autoComplete="current-password" required />
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Nhập mật khẩu" autoComplete="current-password" required autoFocus={!!invited} />
         </label>
         <Link className="auth-forgot" to="/forgot-password">Quên mật khẩu?</Link>
         <div className="auth-divider">Đăng nhập bằng tài khoản khác</div>

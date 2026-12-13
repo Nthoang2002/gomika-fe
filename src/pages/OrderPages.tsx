@@ -72,6 +72,9 @@ export function OrdersPage() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
   const [page, setPage] = useState(0);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkMessage, setBulkMessage] = useState<{ kind: "info" | "error"; text: string } | null>(null);
   const get = (key: string) => params.get(key) ?? "";
   const status = get("status") as OrderStatus | "";
   const counts = useLoad(() => api.get<OrderCounts>(`${BASE}/orders/counts`), []);
@@ -106,6 +109,44 @@ export function OrdersPage() {
   const pageSum = items.reduce((s, o) => s + o.total, 0);
   const pageCod = items.reduce((s, o) => s + o.codAmount, 0);
   const onePage = (list.data?.totalPages ?? 1) <= 1;
+  const manage = can("ORDER_MANUAL_MANAGE");
+  const pickedOrders = items.filter((o) => picked.has(o.orderId));
+  const allPicked = items.length > 0 && pickedOrders.length === items.length;
+
+  useEffect(() => setPicked(new Set()), [params.toString(), page]);
+
+  function toggle(orderId: string) {
+    setPicked((current) => {
+      const next = new Set(current);
+      if (next.has(orderId)) next.delete(orderId);
+      else next.add(orderId);
+      return next;
+    });
+  }
+
+  /** Moves every picked order in `from` to `to`, one request each; reports what failed. */
+  async function bulkStatus(from: OrderStatus, to: OrderStatus, label: string) {
+    const targets = pickedOrders.filter((o) => o.status === from);
+    if (targets.length === 0 || !window.confirm(`${label} ${targets.length} đơn?`)) return;
+    setBulkBusy(true);
+    setBulkMessage(null);
+    const failed: string[] = [];
+    for (const o of targets) {
+      try {
+        await api.post<Order>(`${BASE}/orders/${o.orderId}/status`, { status: to });
+      } catch {
+        failed.push(o.code);
+      }
+    }
+    setBulkBusy(false);
+    setPicked(new Set());
+    setBulkMessage(
+      failed.length
+        ? { kind: "error", text: `${targets.length - failed.length}/${targets.length} đơn đã cập nhật. Lỗi: ${failed.join(", ")}` }
+        : { kind: "info", text: `Đã cập nhật ${targets.length} đơn.` },
+    );
+    void Promise.all([list.reload(), counts.reload()]);
+  }
 
   function exportCsv() {
     downloadCsv(`don-hang-${new Date().toISOString().slice(0, 10)}.csv`, [
@@ -186,12 +227,43 @@ export function OrdersPage() {
           <input type="date" value={get("from")} onChange={(e) => filter("from", e.target.value)} title="Từ ngày" />
           <input type="date" value={get("to")} onChange={(e) => filter("to", e.target.value)} title="Đến ngày" />
         </form>
+        <Alert message={bulkMessage} />
+        {pickedOrders.length > 0 && (
+          <div className="bulk-bar">
+            <span>
+              Đã chọn <b>{pickedOrders.length}</b> đơn
+            </span>
+            <span className="spacer" />
+            <button onClick={() => window.open(`/app/orders/print?ids=${pickedOrders.map((o) => o.orderId).join(",")}`, "_blank")}>In phiếu giao</button>
+            {manage && pickedOrders.some((o) => o.status === "SHIPPING") && (
+              <button disabled={bulkBusy} onClick={() => void bulkStatus("SHIPPING", "DELIVERED", "Đánh dấu đã giao")}>
+                Đã giao ({pickedOrders.filter((o) => o.status === "SHIPPING").length})
+              </button>
+            )}
+            {manage && pickedOrders.some((o) => o.status === "DELIVERED") && (
+              <button className="primary" disabled={bulkBusy} onClick={() => void bulkStatus("DELIVERED", "COMPLETED", "Hoàn tất")}>
+                Hoàn tất ({pickedOrders.filter((o) => o.status === "DELIVERED").length})
+              </button>
+            )}
+            <button className="ghost" disabled={bulkBusy} onClick={() => setPicked(new Set())}>
+              Bỏ chọn
+            </button>
+          </div>
+        )}
         {list.data?.items.length === 0 ? (
           <Empty>Không có đơn nào.</Empty>
         ) : (
           <table>
             <thead>
               <tr>
+                <th className="pick">
+                  <input
+                    type="checkbox"
+                    aria-label="Chọn tất cả đơn trên trang"
+                    checked={allPicked}
+                    onChange={() => setPicked(allPicked ? new Set() : new Set(items.map((o) => o.orderId)))}
+                  />
+                </th>
                 <th className="stt">STT</th>
                 <th>Mã đơn</th>
                 <th>Khách hàng</th>
@@ -208,6 +280,9 @@ export function OrdersPage() {
             <tbody>
               {items.map((o, index) => (
                 <tr key={o.orderId} className="clickable" onClick={() => navigate(`/app/orders/${o.orderId}`)}>
+                  <td className="pick" onClick={(e) => e.stopPropagation()}>
+                    <input type="checkbox" aria-label={`Chọn đơn ${o.code}`} checked={picked.has(o.orderId)} onChange={() => toggle(o.orderId)} />
+                  </td>
                   <td className="stt">{(list.data?.page ?? 0) * (list.data?.size ?? 30) + index + 1}</td>
                   <td>
                     <div className="stack">
@@ -722,6 +797,7 @@ export function OrderDetailPage() {
           </span>
         }
       >
+        <button onClick={() => window.open(`/app/orders/print?ids=${o.orderId}`, "_blank")}>In phiếu giao</button>
         {manage && o.status === "PENDING" && (
           <>
             <button className="danger" onClick={() => setDialog("cancel")}>
