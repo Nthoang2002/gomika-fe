@@ -121,7 +121,7 @@ function Routed() {
         <Route path="warehouses/:warehouseId/opening-stock" element={<RequirePermission anyOf={["STOCK_VIEW"]}><OpeningStockPage /></RequirePermission>} />
         <Route path="opening-stock" element={<RequirePermission anyOf={["STOCK_VIEW"]}><OpeningStockIndexPage /></RequirePermission>} />
         <Route path="channels" element={<RequirePermission anyOf={["CHANNEL_VIEW"]}><ChannelsPage /></RequirePermission>} />
-        <Route path="channels/connect" element={<RequirePermission anyOf={["CHANNEL_CONFIGURE"]}><ChannelConnectPage /></RequirePermission>} />
+        <Route path="channels/connect" element={<RequirePermission anyOf={["CHANNEL_CONNECT"]}><ChannelConnectPage /></RequirePermission>} />
         <Route path="channels/:channelId" element={<RequirePermission anyOf={["CHANNEL_VIEW"]}><ChannelDetailPage /></RequirePermission>} />
         <Route path="sync" element={<RequirePermission anyOf={["CHANNEL_VIEW"]}><SyncMonitorPage /></RequirePermission>} />
         <Route path="products" element={<RequirePermission anyOf={["PRODUCT_VIEW"]}><ProductsPage /></RequirePermission>} />
