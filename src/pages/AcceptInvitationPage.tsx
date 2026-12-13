@@ -98,8 +98,34 @@ export function AcceptInvitationPage() {
     }
   }
 
+  /** Way out of a dead end (bad link, expired or closed invitation): never leave the visitor stuck. */
+  function exits() {
+    if (loading) return null;
+    return me ? (
+      <button className="primary" onClick={() => navigate("/businesses")}>
+        Về trang của tôi
+      </button>
+    ) : (
+      <>
+        <button className="primary" onClick={() => navigate("/login")}>
+          Đăng nhập
+        </button>
+        <button className="link" onClick={() => navigate("/")}>
+          Về trang chủ Gomika
+        </button>
+      </>
+    );
+  }
+
   function body() {
-    if (lookupError) return <div className="alert error">{lookupError}</div>;
+    if (lookupError) {
+      return (
+        <>
+          <div className="alert error">{lookupError}</div>
+          {exits()}
+        </>
+      );
+    }
     if (!invitation || loading) return <p className="muted">Đang tải lời mời…</p>;
 
     if (joined) {
@@ -117,9 +143,12 @@ export function AcceptInvitationPage() {
 
     if (invitation.status === "EXPIRED") {
       return (
-        <div className="alert warn">
-          Lời mời đã hết hạn lúc {formatLocal(invitation.expiresAt)}. Hãy nhờ người mời gửi lại lời mời mới.
-        </div>
+        <>
+          <div className="alert warn">
+            Lời mời đã hết hạn lúc {formatLocal(invitation.expiresAt)}. Hãy nhờ người mời gửi lại lời mời mới.
+          </div>
+          {exits()}
+        </>
       );
     }
 
@@ -127,10 +156,12 @@ export function AcceptInvitationPage() {
       return (
         <>
           <div className="alert warn">{CLOSED_MESSAGES[invitation.status] ?? "Lời mời không còn hiệu lực."}</div>
-          {invitation.status === "ACCEPTED" && matches && (
+          {invitation.status === "ACCEPTED" && matches ? (
             <button className="primary" onClick={() => navigate("/businesses")}>
               Vào cửa hàng của tôi
             </button>
+          ) : (
+            exits()
           )}
         </>
       );
