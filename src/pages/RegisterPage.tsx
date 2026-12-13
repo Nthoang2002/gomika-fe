@@ -3,12 +3,17 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, resetCsrf } from "../api";
 import { errorMessage, useSession } from "../session";
 import { AuthLayout } from "./AuthLayout";
+import { invitedEmail } from "./LoginPage";
 
 export function RegisterPage() {
-  const [step, setStep] = useState<"form" | "otp">("form");
+  const [params] = useSearchParams();
+  const invited = invitedEmail(params);
+  // Invited email that registered earlier but never verified: go straight to the OTP step.
+  const verifyOnly = !!invited && params.get("verify") === "1";
+  const [step, setStep] = useState<"form" | "otp">(verifyOnly ? "otp" : "form");
   const [form, setForm] = useState({
     fullName: "",
-    email: "",
+    email: invited ?? "",
     phoneNumber: "",
     password: "",
     confirmPassword: "",
@@ -16,11 +21,12 @@ export function RegisterPage() {
   });
   const [otp, setOtp] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(
+    verifyOnly ? `Email ${invited} đã đăng ký nhưng chưa xác thực. Bấm “Gửi mã xác thực” để nhận mã 6 số qua email.` : null,
+  );
   const [busy, setBusy] = useState(false);
   const { refresh } = useSession();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
 
   function update(field: keyof typeof form, value: string | boolean) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -87,15 +93,21 @@ export function RegisterPage() {
     <AuthLayout search={params.toString()} variant="register">
       {step === "form" ? (
         <form className="auth-form" onSubmit={register}>
+          {invited && (
+            <div className="alert info">
+              Tạo tài khoản bằng email được mời <strong>{invited}</strong>. Sau khi xác thực mã OTP, lời mời sẽ được chấp nhận tự
+              động.
+            </div>
+          )}
           {error && <div className="alert error">{error}</div>}
           <label>
             Họ và tên *
             <input value={form.fullName} onChange={(e) => update("fullName", e.target.value)} minLength={2} maxLength={100} placeholder="Nguyễn Văn A" autoComplete="name" required />
           </label>
           <div className="auth-fields">
-            <label>
+            <label className={invited ? "auth-invite-email" : undefined}>
               Email *
-              <input type="email" value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="ban@email.com" autoComplete="email" required />
+              <input type="email" value={form.email} onChange={(e) => update("email", e.target.value)} readOnly={!!invited} placeholder="ban@email.com" autoComplete="email" required />
             </label>
             <label>
               Số điện thoại (tùy chọn)
@@ -135,7 +147,7 @@ export function RegisterPage() {
             Xác thực
           </button>
           <button type="button" className="link" onClick={resend}>
-            Gửi lại mã
+            {verifyOnly ? "Gửi mã xác thực" : "Gửi lại mã"}
           </button>
         </form>
       )}
