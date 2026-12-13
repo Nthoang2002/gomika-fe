@@ -56,14 +56,7 @@ function Routed() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route
-        path="/invitations/accept"
-        element={
-          <RequireLogin>
-            <AcceptInvitationPage />
-          </RequireLogin>
-        }
-      />
+      <Route path="/invitations/accept" element={<AcceptInvitationPage />} />
       <Route
         path="/businesses"
         element={

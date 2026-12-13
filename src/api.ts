@@ -114,6 +114,20 @@ export interface ChannelAccount {
   status: string;
 }
 
+export type InvitationStatus = "PENDING" | "ACCEPTED" | "DECLINED" | "REVOKED" | "EXPIRED";
+
+/** Public preview of an invitation link (POST /api/invitations/lookup). */
+export interface InvitationPreview {
+  email: string;
+  businessName: string;
+  role: Role;
+  invitedByName: string | null;
+  expiresAt: string;
+  status: InvitationStatus;
+  /** NONE: register with the invited email; UNVERIFIED: verify OTP; EXISTS: sign in. */
+  account: "NONE" | "UNVERIFIED" | "EXISTS";
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
