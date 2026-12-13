@@ -8,6 +8,7 @@ import { Alert, Badge, BASE, blank, dateTime, Modal, num, PageHead, query, SkuPi
 /** Tồn đầu kỳ: pick a warehouse. */
 export function OpeningStockIndexPage() {
   const navigate = useNavigate();
+  const canDeclare = useSession().can("OPENING_STOCK_DECLARE");
   const list = useLoad(() => api.get<WarehouseDetail[]>(`${BASE}/inventory/warehouses`), []);
   return (
     <div>
@@ -32,7 +33,7 @@ export function OpeningStockIndexPage() {
                   <td>{w.openingLocked ? <Badge tone="green">Đã chốt</Badge> : <Badge tone="amber">Chưa chốt</Badge>}</td>
                   <td>{dateTime(w.openingCountedAt)}</td>
                   <td className="actions">
-                    <button className="link">{w.openingLocked ? "Xem" : "Khai báo"}</button>
+                    <button className="link">{w.openingLocked || !canDeclare ? "Xem" : "Khai báo"}</button>
                   </td>
                 </tr>
               ))}

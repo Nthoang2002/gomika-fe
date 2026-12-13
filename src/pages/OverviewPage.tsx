@@ -102,8 +102,8 @@ export function OverviewPage({ title = "Tổng quan", tabs }: { title?: string; 
   });
   const totals = stock.data?.totals;
   const setup = [
-    { show: products.data?.totalItems === 0, label: "Thêm sản phẩm và SKU", to: "/app/products" },
-    { show: warehouses.data?.length && !warehouses.data.some((warehouse) => warehouse.openingLocked), label: "Khai báo tồn đầu kỳ", to: "/app/opening-stock" },
+    { show: products.data?.totalItems === 0 && can("PRODUCT_MANAGE"), label: "Thêm sản phẩm và SKU", to: "/app/products" },
+    { show: warehouses.data?.length && !warehouses.data.some((warehouse) => warehouse.openingLocked) && can("OPENING_STOCK_DECLARE"), label: "Khai báo tồn đầu kỳ", to: "/app/opening-stock" },
     { show: orders?.length === 0 && can("ORDER_MANUAL_MANAGE"), label: "Tạo đơn tay", to: "/app/orders/new" },
   ].filter((step) => step.show);
 
