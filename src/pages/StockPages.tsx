@@ -100,7 +100,7 @@ export function StockPage() {
       {notLocked.length > 0 && (
         <div className="alert warn">
           {notLocked.map((w) => w.name).join(", ")} chưa chốt tồn đầu kỳ.{" "}
-          <Link to={`/app/warehouses/${notLocked[0].warehouseId}/opening-stock`}>Khai báo ngay</Link>
+          {can("OPENING_STOCK_DECLARE") && <Link to={`/app/warehouses/${notLocked[0].warehouseId}/opening-stock`}>Khai báo ngay</Link>}
         </div>
       )}
       {stock.error && <div className="alert error">{stock.error}</div>}

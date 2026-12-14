@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import { useSession } from "../session";
-import type { Page, StockCount, StockCountStatus, StockCountSummary, StockPage, WarehouseDetail } from "../types";
+import type { Page, Sku, SkuStock, StockCount, StockCountStatus, StockCountSummary, StockPage, WarehouseDetail } from "../types";
 import { Alert, Badge, BASE, blank, dateTime, Empty, initials, Modal, num, PageHead, Pager, query, Segmented, shortDateTime, SkuPicker, useAction, useLoad } from "../ui";
 
 const STATUS: Record<StockCountStatus, { label: string; tone: string }> = {
@@ -231,6 +231,17 @@ export function StockCountPage() {
     });
   }
 
+  /** A SKU picked by search or barcode shows its real on-hand in this warehouse right away (BUG-UI-02). */
+  async function addSku(sku: Sku) {
+    if (!c) return;
+    await run(async () => {
+      const stock = await api.get<SkuStock>(`${BASE}/inventory/stock/${sku.skuId}`);
+      const systemQty = stock.warehouses.find((w) => w.warehouseId === c.summary.warehouseId)?.onHand ?? 0;
+      const row: Row = { skuId: sku.skuId, skuCode: sku.skuCode, name: sku.name, options: (sku.optionValues ?? []).join(" · "), imageUrl: sku.imageUrl, systemQty, counted: "", note: "", saved: false, adjustmentCode: null };
+      setRows((all) => (all.some((r) => r.skuId === sku.skuId) ? all : [row, ...all]));
+    });
+  }
+
   async function save(): Promise<boolean> {
     if (!c) return false;
     const lines = [
@@ -298,12 +309,7 @@ export function StockCountPage() {
                 kind="STANDARD"
                 exclude={rows.map((r) => r.skuId)}
                 placeholder="Quét mã vạch hoặc tìm SKU để thêm vào phiếu"
-                onPick={(sku) =>
-                  setRows([
-                    { skuId: sku.skuId, skuCode: sku.skuCode, name: sku.name, options: (sku.optionValues ?? []).join(" · "), imageUrl: sku.imageUrl, systemQty: 0, counted: "", note: "", saved: false, adjustmentCode: null },
-                    ...rows,
-                  ])
-                }
+                onPick={(sku) => void addSku(sku)}
               />
             </div>
           )}

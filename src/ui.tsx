@@ -331,7 +331,12 @@ export function SkuPicker({
       <input
         value={text}
         placeholder={placeholder}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          setText(event.target.value);
+          // Picking a SKU closes the list but keeps focus in the input, so focus alone does not
+          // reopen it for the next search.
+          setOpen(true);
+        }}
         onFocus={() => setOpen(true)}
         onBlur={() => window.setTimeout(() => setOpen(false), 150)}
       />

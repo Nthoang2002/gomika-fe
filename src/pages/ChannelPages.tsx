@@ -47,7 +47,7 @@ type Filter = "ALL" | "SHOPEE" | "TIKTOK_SHOP" | "WEBSITE" | "OTHER";
 export function ChannelsPage() {
   const navigate = useNavigate();
   const { can } = useSession();
-  const canConfigure = can("CHANNEL_CONFIGURE");
+  const canConnect = can("CHANNEL_CONNECT");
   const { channels, warehouseName } = useChannelData();
   const [filter, setFilter] = useState<Filter>("ALL");
   const [q, setQ] = useState("");
@@ -59,7 +59,7 @@ export function ChannelsPage() {
   return (
     <div>
       <PageHead title="Kết nối kênh" sub="Gian hàng và kênh bán mà đơn hàng đổ về Gomika.">
-        {canConfigure && (
+        {canConnect && (
           <button className="primary" onClick={() => navigate("/app/channels/connect")}>
             + Kết nối
           </button>
@@ -111,14 +111,14 @@ export function ChannelsPage() {
             </footer>
           </article>
         ))}
-        {canConfigure && (
+        {canConnect && (
           <button type="button" className="channel-card add" onClick={() => navigate("/app/channels/connect")}>
             <span className="plus">+</span>
             Thêm kết nối
           </button>
         )}
       </div>
-      {channels.data && list.length === 0 && !canConfigure && <Empty>Không có kênh phù hợp.</Empty>}
+      {channels.data && list.length === 0 && !canConnect && <Empty>Không có kênh phù hợp.</Empty>}
     </div>
   );
 }
@@ -200,6 +200,8 @@ export function ChannelDetailPage() {
   const { channelId } = useParams();
   const { can } = useSession();
   const canConfigure = can("CHANNEL_CONFIGURE");
+  const canConnect = can("CHANNEL_CONNECT");
+  const canSync = can("CHANNEL_SYNC");
   const { channels, warehouses, warehouseName } = useChannelData();
   const [tab, setTab] = useState<DetailTab>("config");
   const [dialog, setDialog] = useState<"products" | "push" | "disconnect" | "edit" | null>(null);
@@ -226,9 +228,9 @@ export function ChannelDetailPage() {
       <PageHead title={`${CHANNEL_LABELS[channel.channelType]} · ${channel.name}`} sub={<Link to="/app/channels">← Kết nối kênh</Link>}>
         {channel.channelType !== "DIRECT" && (
           <>
-            <button onClick={() => setDialog("products")}>Đồng bộ SP</button>
-            <button onClick={() => setDialog("push")}>Đồng bộ tồn kho &amp; giá</button>
-            {canConfigure && channel.status === "ACTIVE" && (
+            {canSync && <button onClick={() => setDialog("products")}>Đồng bộ SP</button>}
+            {canSync && <button onClick={() => setDialog("push")}>Đồng bộ tồn kho &amp; giá</button>}
+            {canConnect && channel.status === "ACTIVE" && (
               <button className="danger" onClick={() => setDialog("disconnect")}>
                 Ngắt kết nối
               </button>

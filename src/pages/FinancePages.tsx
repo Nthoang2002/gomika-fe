@@ -21,6 +21,7 @@ import {
   useAction,
   useLoad,
 } from "../ui";
+import { amountOwed, awaitingPayment, closedWithoutSale } from "../orderMoney";
 import { OverviewPage } from "./OverviewPage";
 import { PaymentModal } from "./PaymentModal";
 
@@ -40,9 +41,10 @@ export function PaymentsPage() {
 
   const orders = (list.data?.items ?? []).filter((o) => o.status !== "CANCELLED");
   const own = orders.filter((o) => !platformCollects(o));
-  const owed = own.reduce((t, o) => t + Math.max(0, o.total - o.paidAmount), 0);
+  // Returned / returning orders stay in the list but owe nothing (BUG-FIN-01).
+  const owed = own.reduce((t, o) => t + amountOwed(o), 0);
   const paid = own.reduce((t, o) => t + o.paidAmount, 0);
-  const waiting = own.filter((o) => o.paymentStatus !== "PAID" && o.paymentMethod === "BANK_TRANSFER").length;
+  const waiting = own.filter((o) => awaitingPayment(o) && o.paymentMethod === "BANK_TRANSFER").length;
 
 
   return (
@@ -106,13 +108,15 @@ export function PaymentsPage() {
                       <Badge tone="teal">Đã thu {money(o.paidAmount)}</Badge>
                     ) : o.paymentStatus === "REFUNDED" ? (
                       <Badge tone="amber">Đã hoàn tiền</Badge>
+                    ) : closedWithoutSale(o) ? (
+                      o.paidAmount > 0 ? <Badge tone="red">Chờ hoàn tiền</Badge> : <Badge>Không phải thu (đơn hoàn)</Badge>
                     ) : (
                       <Badge tone="amber">{o.paymentMethod === "COD" ? "Chưa thu (COD)" : "Chưa thu"}</Badge>
                     )}
                   </td>
                   <td className="muted">{platformCollects(o) ? <Link to="/app/settlements">Xem quyết toán</Link> : "—"}</td>
                   <td className="actions">
-                    {canMark && !platformCollects(o) && o.total > o.paidAmount && o.status !== "RETURNED" && (
+                    {canMark && !platformCollects(o) && amountOwed(o) > 0 && (
                       <button className="link" onClick={() => setMarking(o)}>
                         Xác nhận đã thu
                       </button>
