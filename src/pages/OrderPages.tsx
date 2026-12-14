@@ -57,6 +57,7 @@ import {
   useAction,
   useLoad,
 } from "../ui";
+import { amountOwed } from "../orderMoney";
 import { PaymentHistory, PaymentModal } from "./PaymentModal";
 
 const TABS: (OrderStatus | "")[] = ["", "PENDING", "SHIPPING", "DELIVERED", "COMPLETED", "RETURNING", "RETURNED", "CANCELLED"];
@@ -921,10 +922,10 @@ export function OrderDetailPage() {
             <span>Đã thu</span>
             <span>{money(o.paidAmount)}</span>
           </div>
-          {o.total > o.paidAmount && o.status !== "CANCELLED" && (
+          {amountOwed(o) > 0 && (
             <div className="info-row">
               <span>Còn phải thu</span>
-              <span>{money(o.total - o.paidAmount)}</span>
+              <span>{money(amountOwed(o))}</span>
             </div>
           )}
           <PaymentHistory payments={o.payments ?? []} />

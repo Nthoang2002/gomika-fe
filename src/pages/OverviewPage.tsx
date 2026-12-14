@@ -4,6 +4,7 @@ import { api } from "../api";
 import { errorMessage, useSession } from "../session";
 import type { ChannelType, OrderSummary, Page, ProductSummary, StockPage, WarehouseDetail } from "../types";
 import { BASE, CHANNEL_LABELS, downloadCsv, initials, money, num, PageHead, query, useLoad } from "../ui";
+import { awaitingPayment } from "../orderMoney";
 import refreshIcon from "../assets/figma/overview-refresh.svg";
 import closedIcon from "../assets/figma/overview-closed.svg";
 import returnIcon from "../assets/figma/overview-return.svg";
@@ -194,7 +195,7 @@ export function OverviewPage({ title = "Tổng quan", tabs }: { title?: string; 
                 <Metric label="Đơn tạo mới" value={orders ? num(todayOrders.length) : "—"} />
                 <Metric label="Đơn hủy" value={orders ? num(todayOrders.filter((order) => order.status === "CANCELLED").length) : "—"} />
                 <Metric label="Đơn chốt" value={orders ? num(todayClosed.length) : "—"} />
-                <Metric label="Chờ thanh toán" value={orders ? num(todayOrders.filter((order) => order.status !== "CANCELLED" && order.paymentStatus !== "PAID").length) : "—"} />
+                <Metric label="Chờ thanh toán" value={orders ? num(todayOrders.filter(awaitingPayment).length) : "—"} />
                 <Metric label="Số khách hàng" value={orders ? num(new Set(todayOrders.map((order) => order.customerPhone).filter(Boolean)).size) : "—"} />
               </div>
               <div className="overview-today-channels">
